@@ -84,6 +84,7 @@ function clearTake() {
   state.url=null;state.blob=null;state.analysis=null;state.candidates=[];
   $('transcript').value='';$('cloud-consent').checked=false;$('events-reviewed').checked=false;
   $('review').hidden=true;$('audio-tools').hidden=true;$('candidate-area').hidden=true;$('wave-empty').hidden=false;
+  $('wave-empty').textContent='This space is yours.';
   $('timer').textContent='00:00';$('record-state').textContent='READY WHEN YOU ARE';invalidateFeedback();drawWave();updateControls();
 }
 async function record() {
