@@ -3,12 +3,14 @@ import {passage,topics} from './practice.js';
 import {runAutomaticAnalysis} from './session.js';
 import {monitorMicrophone} from './microphone.js';
 import {contextExplanation} from './context.js';
+import {boundaryDescription} from './letters.js';
 const $=id=>document.getElementById(id);
 const state={blob:null,url:null,analysis:null,report:null,words:[],recorder:null,stream:null,timer:null,busy:false,caps:{},feedback:null,passageIndex:0,take:null,wordStatus:'disconnected',stopMonitor:null};
 const exercise=()=>document.querySelector('input[name="exercise"]:checked').value;
 const clock=seconds=>`${Math.floor(seconds/60).toString().padStart(2,'0')}:${Math.floor(seconds%60).toString().padStart(2,'0')}`;
-const preciseTime=seconds=>`${clock(seconds)}.${Math.floor((seconds%1)*100).toString().padStart(2,'0')}`;
+const preciseTime=seconds=>{const ticks=Math.round(seconds*100);return `${Math.floor(ticks/6000).toString().padStart(2,'0')}:${Math.floor(ticks/100%60).toString().padStart(2,'0')}.${(ticks%100).toString().padStart(2,'0')}`;};
 const notice=(text,error=false)=>{$('notice').textContent=text;$('notice').classList.toggle('error',error);};
+const languageText=(en,hi)=>$('language').value==='Hindi'?hi:en;
 const fmt=(value,unit='')=>value===null?'—':`${value}${unit}`;
 function updateControls(){
   const recording=state.recorder?.state==='recording',locked=state.busy||recording;
@@ -18,6 +20,8 @@ function updateControls(){
   $('transcript').disabled=locked;$('download').disabled=locked;
   $('analyze').disabled=locked||!state.caps.transcription||!$('cloud-consent').checked;
   $('review').setAttribute('aria-busy',String(state.busy));
+  $('pause-threshold').disabled=locked;
+  $('record').querySelector('span').textContent=recording?languageText('Finish speaking','बोलना समाप्त करें'):languageText('Start speaking','बोलना शुरू करें');
   $('record-hint').textContent=recording?'Finish whenever you like. Pauses will not stop your recording.':
     state.caps.transcription&&$('cloud-consent').checked?'Finish speaking to get your results automatically.':
     state.caps.transcription?'Allow automatic analysis once to get words, pace, and pauses after each take.':'Recording and pause estimates work. Automatic word analysis is not connected yet.';
@@ -25,12 +29,15 @@ function updateControls(){
 function updatePrompt(){
   const language=$('language').value,isReading=exercise()==='read';
   $('topic-options').hidden=isReading;$('custom-topic-field').hidden=$('topic').value!=='custom';
-  $('new-prompt').hidden=!isReading;$('prompt-kind').textContent=isReading?'READ ALOUD':'TALK ABOUT THIS';
+  $('new-prompt').hidden=!isReading;$('prompt-kind').textContent=isReading?languageText('READ ALOUD','पढ़कर बोलें'):languageText('TALK ABOUT THIS','इस विषय पर बोलें');
   const content=isReading?passage(language,state.passageIndex):topics.find(t=>t.id===$('topic').value);
   $('prompt-title').textContent=isReading?content.title:content[language];
   $('practice-prompt').textContent=isReading?content.text:content.id==='custom'?$('custom-topic').value.trim()||'Choose something you would like to talk about.':content.prompts[language];
   $('practice-prompt').lang=language==='Hindi'?'hi':'en';
-  $('prompt-instruction').textContent=isReading?'Read at a comfortable pace. You can finish before the timer.':'Use your own words. You can finish before the timer.';
+  $('prompt-instruction').textContent=isReading?languageText('Read at a comfortable pace. You can finish before the timer.','आराम से पढ़ें। आप समय पूरा होने से पहले रुक सकते हैं।'):languageText('Use your own words. You can finish before the timer.','अपने शब्दों में बोलें। आप समय पूरा होने से पहले रुक सकते हैं।');
+  $('new-prompt').textContent=languageText('Another passage','दूसरा अनुच्छेद');
+  $('session-title').textContent=languageText('Speak when you’re ready','तैयार हों तो बोलें');
+  updateControls();
 }
 function updateTopics(){const selected=$('topic').value;$('topic').replaceChildren(...topics.map(t=>{const option=document.createElement('option');option.value=t.id;option.textContent=t[$('language').value];return option;}));if(selected)$('topic').value=selected;updatePrompt();}
 function drawWave(){
@@ -61,16 +68,31 @@ function startLiveMeter(){
 }
 function replay(time){const audio=$('playback');audio.currentTime=Math.max(0,time-.15);audio.play().catch(()=>notice('Use the player to start playback.',true));}
 function renderPauses(report){
+  const hi=state.take?.language==='Hindi';
   $('gaps').replaceChildren();
-  $('context-help').textContent=contextExplanation(report.alignmentReason,state.wordStatus);
+  $('context-help').textContent=contextExplanation(report.alignmentReason,state.wordStatus,state.take?.language);
   $('context-help').hidden=report.aligned&&!['edited','pending','failed'].includes(state.wordStatus);
-  $('pause-empty').textContent=!state.analysis.usable?'No clear audio activity was detected.':report.pauses.length?'':'No internal quiet pauses of 0.3 seconds or longer were detected.';
+  $('pause-empty').textContent=!state.analysis.usable?(hi?'स्पष्ट ऑडियो गतिविधि नहीं मिली।':'No clear audio activity was detected.'):report.pauses.length?'':hi?`${report.minimumPause} सेकंड या अधिक का शांत अंतराल नहीं मिला।`:`No internal quiet intervals of ${report.minimumPause} seconds or longer were detected.`;
   for(const gap of report.pauses){
     const item=document.createElement('li'),button=document.createElement('button'),time=document.createElement('span'),length=document.createElement('strong'),context=document.createElement('span');
-    time.className='pause-time';time.textContent=preciseTime(gap.start);length.textContent=`${gap.duration.toFixed(2)} s`;
-    context.className='pause-context';context.textContent=gap.before&&gap.after?`“${gap.before}” → “${gap.after}”`:report.aligned?contextExplanation(gap.contextReason,'ready'):'Words not matched yet. See the explanation above.';
+    time.className='pause-time';time.textContent=`${preciseTime(gap.start)} → ${preciseTime(gap.end)}`;length.textContent=`${gap.duration.toFixed(2)} ${hi?'सेकंड':'s'}`;
+    context.className='pause-context';context.textContent=gap.before&&gap.after?`“${gap.before}” → “${gap.after}”`:report.aligned?contextExplanation(gap.contextReason,'ready',state.take?.language):(hi?'शब्दों का समय अभी नहीं मिला। ऊपर कारण देखें।':'Words not matched yet. See the explanation above.');
     button.setAttribute('aria-label',`Replay pause at ${preciseTime(gap.start)}, ${gap.duration.toFixed(2)} seconds. ${context.textContent}`);
-    button.addEventListener('click',()=>replay(gap.start-.35));button.append(time,length,context);item.append(button);$('gaps').append(item);
+    button.addEventListener('click',()=>replay(gap.start-.35));button.append(time,length,context);item.append(button);
+    const detail=document.createElement('p');detail.className='boundary-detail';
+    if(gap.beforeWord&&gap.afterWord){
+      const before=boundaryDescription(gap.beforeWord,'end',state.take.language),after=boundaryDescription(gap.afterWord,'start',state.take.language);
+      detail.textContent=hi?`पहले: “${gap.beforeWord}” का अंतिम लिखित चिह्न ${before}। बाद में: “${gap.afterWord}” का पहला अक्षर ${after}। यह लिखावट है, ध्वनि की पहचान नहीं।`:
+        `Before: “${gap.beforeWord}” ends in ${before}. After: “${gap.afterWord}” begins with ${after}. Spelling, not sound identification.`;
+      const evidence=document.createElement('span');evidence.className='timing-evidence';
+      evidence.textContent=hi?`अनुमानित शब्द-अंतर: ${gap.wordGap.start.toFixed(2)}–${gap.wordGap.end.toFixed(2)} सेकंड (${gap.wordGap.duration.toFixed(2)} सेकंड)। ऊपर का समय ऑडियो के शांत हिस्से का है।`:
+        `Estimated word gap: ${gap.wordGap.start.toFixed(2)}–${gap.wordGap.end.toFixed(2)} s (${gap.wordGap.duration.toFixed(2)} s). The interval above comes from audio volume.`;
+      detail.append(evidence);
+    }else if(gap.overlappingWords.length){
+      detail.textContent=hi?`शब्द के समय से मेल खाता है: “${gap.overlappingWords.join(' ')}”। इससे शब्द के भीतर रुकना या कोई खास ध्वनि साबित नहीं होती।`:
+        `Overlaps the timing of “${gap.overlappingWords.join(' ')}”. This does not establish a pause inside that word or a particular sound.`;
+    }
+    if(detail.textContent)item.append(detail);$('gaps').append(item);
   }
   $('timed-transcript-area').hidden=!report.aligned;$('timed-transcript').replaceChildren();
   report.words.forEach((word,index)=>{
@@ -80,17 +102,34 @@ function renderPauses(report){
     const button=document.createElement('button');button.className='word-token';button.textContent=word.word;button.setAttribute('aria-label',`Replay ${word.word} at ${preciseTime(word.start)}`);button.addEventListener('click',()=>replay(word.start));$('timed-transcript').append(button,' ');
   });
 }
+function localizeResults(r){
+  const hi=state.take?.language==='Hindi';
+  const labels={'pace-value':['Words per minute','शब्द प्रति मिनट'],'wps-value':['Words per second','शब्द प्रति सेकंड'],'words-value':['Words in transcript','प्रतिलेख में शब्द'],'count-value':['Quiet pauses','शांत अंतराल'],'total-value':['Total pause time','कुल विराम समय'],'pause-value':['Average pause','औसत विराम'],'max-value':['Longest pause','सबसे लंबा विराम']};
+  for(const [id,values] of Object.entries(labels))$(id).previousElementSibling.textContent=values[hi?1:0];
+  for(const [id,en,hindi] of [['results-title','Here’s your rhythm.','आपके बोलने की लय'],['pauses-title','Where you paused','आप कहाँ रुके'],['timed-transcript-title','Your words, with pauses','आपके शब्द और विराम'],['pause-definition-title','What counts as a pause?','विराम किसे माना गया है?'],['threshold-label','Count pauses of at least','कम से कम इतने समय के विराम गिनें']])$(id).textContent=hi?hindi:en;
+  $('pause-definition-text').textContent=hi?'विराम यहाँ दो सक्रिय ऑडियो हिस्सों के बीच चुनी गई अवधि का शांत अंतराल है। 0.06 सेकंड से छोटे अलग-थलग शोर को नज़रअंदाज़ किया जाता है। यह साँस लेने, किसी ध्वनि के बीच रुकने या हकलाने का प्रमाण नहीं है।':'An estimated quiet interval between detected audio activity, lasting at least the selected duration. Isolated sounds shorter than 0.06 s are ignored. This is not proof of a breath, a speech block, or a pause inside a sound.';
+  $('letters-note').textContent=hi?'स्वर/व्यंजन की जानकारी लिखित अक्षरों की है, बोली गई ध्वनि की नहीं। मात्रा, हलंत और नासिक्य चिह्न अलग दिखाए जाते हैं। किसी ध्वनि पर रुकने की पुष्टि के लिए ध्वनि-स्तर का समय-मिलान चाहिए।':'Vowel/consonant details describe written letters, not the sound you paused on. Hindi vowel signs, halant, and nasal marks are shown separately. Sound identification requires phoneme alignment.';
+  $('pause-help').textContent=hi?'विराम का हिस्सा सुनने के लिए उसे चुनें। शब्दों का समय अनुमानित है।':'Select a pause to hear that moment. Words come from estimated transcription timestamps.';
+  $('timed-help').textContent=hi?'किसी शब्द या विराम को दोबारा सुनने के लिए चुनें।':'Select a word or pause to replay it.';
+  $('fluency-note').textContent=hi?'यह इस रिकॉर्डिंग का वर्णन है, प्रवाह का अंक नहीं। स्वचालित प्रतिलेखन हिचकिचाहट या दोहराव छोड़ सकता है; यह हकलाने का आकलन नहीं करता।':'A description of this take, not a fluency grade. Speech recognition can miss hesitations and repetitions; it cannot assess stuttering.';
+  $('review').lang=hi?'hi':'en';
+  if(!hi)return;
+  $('results-summary').textContent=r.wordCount&&r.span?`${r.span.toFixed(2)} सेकंड में ${r.wordCount} शब्द। रिकॉर्डिंग की कुल अवधि ${state.analysis.duration.toFixed(1)} सेकंड है।`:`रिकॉर्डिंग ${state.analysis.duration.toFixed(1)} सेकंड की है। गति और आसपास के शब्द जानने के लिए प्रतिलेखन चाहिए।`;
+  $('metric-note').textContent=`कम से कम ${r.minimumPause} सेकंड के शांत अंतराल का अनुमान। माप 0.01 सेकंड के हिस्सों पर आधारित है; यह सटीकता की गारंटी नहीं है। शुरुआत और अंत की चुप्पी नहीं गिनी गई।`+(r.detection?.uncertainFloor?' शांत आधार-स्तर स्पष्ट नहीं है; पृष्ठभूमि की आवाज़ समय को प्रभावित कर सकती है।':'');
+  $('fluency-summary').textContent=r.pauseCount===null?'इस रिकॉर्डिंग का वर्णन करने के लिए पर्याप्त स्पष्ट ऑडियो नहीं है।':`${r.pauseCount} शांत अंतराल, सक्रिय ऑडियो अवधि का ${r.pauseShare}%।`+(r.fillers===null?' शब्दों के विश्लेषण के लिए प्रतिलेखन चाहिए।':` प्रतिलेख में ${r.fillers} संभावित हिचकिचाहट और ${r.repeats} लगातार दोहराए गए शब्द मिले।`);
+}
 function renderResults(){
   if(!state.analysis)return;
-  const r=buildReport(state.analysis,$('transcript').value,state.words);state.report=r;
+  const r=buildReport(state.analysis,$('transcript').value,state.words,Number($('pause-threshold').value));state.report=r;
   $('review').hidden=false;$('pace-value').textContent=fmt(r.wpm);$('wps-value').textContent=fmt(r.wps);$('words-value').textContent=fmt(r.wordCount);
   $('count-value').textContent=fmt(r.pauseCount);$('total-value').textContent=fmt(r.totalPause,' s');$('pause-value').textContent=fmt(r.average,' s');$('max-value').textContent=fmt(r.maximum,' s');
   $('results-summary').textContent=r.wordCount&&r.span?`${r.wordCount} words across ${r.span.toFixed(2)} seconds. Your recording is ${state.analysis.duration.toFixed(1)} seconds long.`:`Your recording is ${state.analysis.duration.toFixed(1)} seconds long. Pace and word context need a recognized transcript.`;
-  $('metric-note').textContent=`Estimates, not exact measurements. Pace uses ${r.rateBasis}, including pauses. Quiet pauses use audio volume in 0.02 s frames, with a 0.3 s minimum; leading and trailing quiet are excluded.`;
+  $('metric-note').textContent=`Estimated quiet intervals of at least ${r.minimumPause} s, measured in 0.01 s frames. Leading/trailing quiet is excluded. Pace uses ${r.rateBasis}, including pauses. More decimal places do not mean greater accuracy.`;
+  if(r.detection?.uncertainFloor)$('metric-note').textContent+=' No clear quiet baseline: background sound or continuous activity may make pause timing unreliable.';
   $('fluency-summary').textContent=r.pauseCount===null?'There is not enough clear audio to describe this take.':
     `${r.pauseCount} quiet ${r.pauseCount===1?'pause':'pauses'} took up ${r.pauseShare}% of the detected audio span.`+(r.fillers===null?' Word patterns need a transcript.':` The transcript flagged ${r.fillers} possible ${r.fillers===1?'hesitation':'hesitations'} and ${r.repeats} adjacent ${r.repeats===1?'repetition':'repetitions'}.`);
   $('candidate-summary').textContent=r.candidates.length?`Possible candidates: ${r.candidates.map(c=>`${c.text} (${c.type})`).join(', ')}. Check them in context.`:'No candidate words flagged in the current transcript. This does not mean no disfluencies occurred.';
-  renderPauses(r);updateControls();
+  renderPauses(r);localizeResults(r);updateControls();
 }
 function invalidateFeedback(){state.feedback=null;$('feedback-area').hidden=true;}
 function clearTake(){
@@ -121,7 +160,7 @@ async function automaticAnalysis(){
   if(!state.caps.transcription||!$('cloud-consent').checked){
     $('analyze').hidden=!state.caps.transcription;$('analyze').textContent='Analyze this take';
     $('transcription-status').textContent=state.caps.transcription?'Allow cloud analysis to recognize your words automatically.':'Word analysis is not connected. Your quiet-pause estimates are ready.';
-    notice('Your recording and quiet-pause estimates are ready.');return;
+    notice(languageText('Your recording and quiet-pause estimates are ready.','आपकी रिकॉर्डिंग और शांत अंतराल के अनुमान तैयार हैं।'));return;
   }
   state.wordStatus='pending';renderResults();
   $('analyze').hidden=true;invalidateFeedback();$('coaching-status').textContent='';
@@ -132,8 +171,9 @@ async function automaticAnalysis(){
       showTranscript:result=>{$('transcript').value=result.text;state.words=result.words||[];state.wordStatus='ready';renderResults();$('transcription-status').textContent=state.report.aligned?'Automatic transcript. Word times and pause context are estimates; correct any recognition mistakes below.':'Words recognized, but reliable word timings were unavailable. Pace uses the detected audio span; pause-to-word links are omitted.';},
       coach:state.caps.coaching?async()=>{const result=await api('/api/coach',{session:summary(),consent:true});state.feedback=result.feedback;$('feedback').textContent=result.feedback;$('feedback').lang=state.take.language==='Hindi'?'hi':'en';$('feedback-area').hidden=false;}:null
     });
-    $('coaching-status').textContent=result.coachingError||(!state.caps.coaching?'Your measurements are ready. Optional Llama coaching is not connected.':'');
-    notice('Your results are ready. Select any timed word or marked pause to listen again.');
+    if(state.take.language==='Hindi')$('transcription-status').textContent=state.report.aligned?'स्वचालित प्रतिलेख। शब्दों का समय अनुमानित है; पहचान की गलतियाँ नीचे सुधार सकते हैं।':'शब्द पहचाने गए, लेकिन भरोसेमंद समय नहीं मिला। गति सक्रिय ऑडियो अवधि पर आधारित है।';
+    $('coaching-status').textContent=result.coachingError||(!state.caps.coaching?languageText('Your measurements are ready. Optional Llama coaching is not connected.','माप तैयार हैं। वैकल्पिक Llama सुझाव अभी जुड़े नहीं हैं।'):'');
+    notice(languageText('Your results are ready. Select any timed word or marked pause to listen again.','परिणाम तैयार हैं। किसी शब्द या विराम को चुनकर दोबारा सुनें।'));
   }catch(error){state.wordStatus='failed';renderResults();$('analyze').hidden=false;$('analyze').textContent='Retry automatic analysis';$('transcription-status').textContent='Automatic analysis did not finish. Your recording and local pause estimates are still available.';notice(error.name==='TimeoutError'?'Analysis timed out. Retry with this take.':error.message,true);}
   finally{$('record-state').textContent='TAKE COMPLETE';}
 }
@@ -161,11 +201,12 @@ $('analyze').addEventListener('click',async()=>{state.busy=true;updateControls()
 $('clear').addEventListener('click',()=>{clearTake();notice('Take cleared from this tab. Cloud-provider records and downloaded files are not affected.');});
 $('cloud-consent').addEventListener('change',updateControls);
 $('transcript').addEventListener('input',()=>{state.words=[];state.wordStatus='edited';invalidateFeedback();renderResults();$('transcription-status').textContent='Edited transcript. Word timing links were removed; pace now uses detected audio activity.';$('coaching-status').textContent='';$('analyze').hidden=!state.caps.transcription;$('analyze').textContent='Analyze original recording again';});
+$('pause-threshold').addEventListener('change',()=>{invalidateFeedback();renderResults();$('coaching-status').textContent='';});
 $('language').addEventListener('change',updateTopics);$('topic').addEventListener('change',updatePrompt);$('custom-topic').addEventListener('input',updatePrompt);
 document.querySelectorAll('input[name="exercise"]').forEach(input=>input.addEventListener('change',updatePrompt));
 $('new-prompt').addEventListener('click',()=>{state.passageIndex++;updatePrompt();});
 $('about-open').addEventListener('click',()=>$('about').showModal());$('about-close').addEventListener('click',()=>$('about').close());
-$('download').addEventListener('click',()=>{const data={product:'keasy',version:2,created_at:new Date().toISOString(),practice:state.take,...summary(),report:state.report,transcript:$('transcript').value,feedback:state.feedback,measurement_note:'Quiet gaps and word timestamps are estimates, not a clinical fluency assessment.'};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`keasy-session-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('download').addEventListener('click',()=>{const data={product:'keasy',version:3,created_at:new Date().toISOString(),practice:state.take,...summary(),report:state.report,transcript:$('transcript').value,feedback:state.feedback,measurement_note:'Quiet gaps and word timestamps are estimates, not a clinical fluency assessment.'};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`keasy-session-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 window.addEventListener('beforeunload',()=>{stopLiveMeter();state.stream?.getTracks().forEach(t=>t.stop());if(state.url)URL.revokeObjectURL(state.url);});
 updateTopics();drawWave();updateControls();
 fetch('/api/status').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(caps=>{state.caps=caps;$('connection-status').textContent=caps.transcription?'Automatic word analysis is connected.':'Automatic word analysis is not connected yet.';updateControls();}).catch(()=>{$('connection-status').textContent='Cloud status is unavailable. Local recording still works.';updateControls();});

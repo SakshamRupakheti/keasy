@@ -1,8 +1,9 @@
+import {boundaryLetter} from './letters.js';
 // Quiet intervals are an energy-based estimate, never a speech-block detector.
 export const MIN_GAP = 0.3;
 export function analyzeSamples(samples, sampleRate) {
-  if (!samples.length || sampleRate <= 0) throw new Error('Audio could not be decoded.');
-  const hop = Math.max(1, Math.round(sampleRate * 0.02));
+  if (!samples.length || !Number.isFinite(sampleRate) || sampleRate <= 0) throw new Error('Audio could not be decoded.');
+  const hop = Math.max(1, Math.round(sampleRate * 0.01));
   const frames = [];
   for (let start = 0; start < samples.length; start += hop) {
     let sum = 0;
@@ -10,10 +11,24 @@ export function analyzeSamples(samples, sampleRate) {
     for (let i = start; i < end; i++) sum += samples[i] * samples[i];
     frames.push(Math.sqrt(sum / (end - start)));
   }
-  const peak = Math.max(...frames);
-  const threshold = Math.max(0.008, peak * 0.08);
-  const first = frames.findIndex(v => v > threshold);
-  const last = frames.findLastIndex(v => v > threshold);
+  // Robust levels keep one loud click from masking an otherwise quiet voice.
+  const sorted=[...frames].sort((a,b)=>a-b);
+  const floor=sorted[Math.floor((sorted.length-1)*0.1)];
+  const high=sorted[Math.floor((sorted.length-1)*0.95)];
+  const threshold=Math.max(0.002,Math.min(high*0.25,Math.max(high*0.08,floor*2.5)));
+  const uncertainFloor=floor>high*0.45;
+  const active=frames.map(v=>v>threshold);
+  // Ignore isolated activity under 60 ms when estimating quiet intervals.
+  // These intervals can include brief clicks and are not guaranteed silence.
+  for(let start=0;start<active.length;){
+    if(!active[start]){start++;continue;}
+    let end=start+1;while(end<active.length&&active[end])end++;
+    if((end-start)*hop/sampleRate<0.06)active.fill(false,start,end);
+    start=end;
+  }
+  if(uncertainFloor&&high<0.025)active.fill(false);
+  const first = active.indexOf(true);
+  const last = active.lastIndexOf(true);
   const duration = samples.length / sampleRate;
   const peakCount = Math.min(180, frames.length);
   const peaks = Array.from({length: peakCount}, (_, i) => {
@@ -21,20 +36,21 @@ export function analyzeSamples(samples, sampleRate) {
     const to = Math.max(from + 1, Math.floor((i + 1) * frames.length / peakCount));
     return Math.max(...frames.slice(from, to));
   });
-  if (first < 0) return {duration, span: null, gaps: [], average: null, maximum: null, peaks, usable: false};
+  const detection={frameSeconds:hop/sampleRate,minimumPause:MIN_GAP,threshold,noiseFloor:floor,uncertainFloor,method:'robust-energy-v2'};
+  if (first < 0) return {duration, span: null, gaps: [], average: null, maximum: null, peaks, usable: false,detection};
   const gaps = [];
   let quietStart = null;
   for (let i = first; i <= last; i++) {
-    if (frames[i] <= threshold && quietStart === null) quietStart = i;
-    if (frames[i] > threshold && quietStart !== null) {
+    if (!active[i] && quietStart === null) quietStart = i;
+    if (active[i] && quietStart !== null) {
       const length = (i - quietStart) * hop / sampleRate;
-      if (length >= MIN_GAP) gaps.push({start: quietStart * hop / sampleRate, end: i * hop / sampleRate, duration: length});
+      if (length+1e-9 >= MIN_GAP) gaps.push({start: quietStart * hop / sampleRate, end: i * hop / sampleRate, duration: length});
       quietStart = null;
     }
   }
   return {duration, start:first * hop / sampleRate, end:Math.min(duration,(last + 1) * hop / sampleRate), span: (last - first + 1) * hop / sampleRate, gaps,
     average: gaps.length ? gaps.reduce((n, g) => n + g.duration, 0) / gaps.length : null,
-    maximum: gaps.length ? Math.max(...gaps.map(g => g.duration)) : null, peaks, usable: true};
+    maximum: gaps.length ? Math.max(...gaps.map(g => g.duration)) : null, peaks, usable: true,detection};
 }
 export function countWords(text) {
   return [...new Intl.Segmenter('hi', {granularity: 'word'}).segment(text)].filter(x => x.isWordLike).length;
@@ -64,7 +80,8 @@ export function validateWordTimings(words, duration) {
   return words.map(w=>({word:w.word.trim(),start:w.start,end:Math.min(duration,w.end)}));
 }
 
-export function buildReport(analysis, transcript='', rawWords=[]) {
+export function buildReport(analysis, transcript='', rawWords=[],minimumPause=MIN_GAP) {
+  if(![0.3,0.5,1].includes(minimumPause))throw new Error('Unsupported pause threshold.');
   const words=validateWordTimings(rawWords,analysis.duration);
   const count=transcript.trim() ? countWords(transcript) : null;
   const tokens=text=>[...new Intl.Segmenter('hi',{granularity:'word'}).segment(text.normalize('NFC'))].filter(s=>s.isWordLike).map(s=>s.segment.toLocaleLowerCase()).join('|');
@@ -73,22 +90,27 @@ export function buildReport(analysis, transcript='', rawWords=[]) {
   const alignmentReason=aligned?null:!count?'no_transcript':!Array.isArray(rawWords)||!rawWords.length?'missing_timings':!words.length?'invalid_timings':'transcript_mismatch';
   const timedWords=aligned ? words : [];
   const span=analysis.usable ? (aligned ? words.at(-1).end-words[0].start : analysis.span) : null;
-  const totalPause=analysis.gaps.reduce((sum,g)=>sum+g.duration,0);
-  const pauses=analysis.gaps.map(g=>{
+  const gaps=analysis.gaps.filter(g=>g.duration+1e-9>=minimumPause);
+  const totalPause=gaps.reduce((sum,g)=>sum+g.duration,0);
+  const pauses=gaps.map(g=>{
     const overlaps=timedWords.some(w=>w.start < g.end-0.08 && w.end > g.start+0.08);
     const before=timedWords.findLastIndex(w=>w.end <= g.start+0.08);
     const after=timedWords.findIndex(w=>w.start >= g.end-0.08);
     const matched=!overlaps && before>=0 && after===before+1;
     return {...g,before:matched?timedWords.slice(Math.max(0,before-2),before+1).map(w=>w.word).join(' '):null,
       after:matched?timedWords.slice(after,after+3).map(w=>w.word).join(' '):null,
+      beforeWord:matched?timedWords[before].word:null,afterWord:matched?timedWords[after].word:null,
+      boundarySpelling:matched?{before:boundaryLetter(timedWords[before].word,'end'),after:boundaryLetter(timedWords[after].word,'start'),basis:'written characters, not identified speech sounds'}:null,
+      wordGap:matched?{start:timedWords[before].end,end:timedWords[after].start,duration:timedWords[after].start-timedWords[before].end}:null,
+      overlappingWords:overlaps?timedWords.filter(w=>w.start<g.end-0.08&&w.end>g.start+0.08).map(w=>w.word):[],
       afterIndex:matched?after:null,contextReason:matched?null:alignmentReason||(overlaps?'overlap':'outside_words')};
   });
   const candidates=transcript.trim()?findCandidates(transcript):[];
-  return {wordCount:count,words:timedWords,aligned,alignmentReason,span,
+  return {wordCount:count,words:timedWords,aligned,alignmentReason,span,minimumPause,detection:analysis.detection,
     rateBasis:aligned?'first to last timed word':'first to last detected audio activity',
     wps:count && span?rounded(count/span):null,wpm:count && span?Math.round(count*60/span):null,
     pauses,pauseCount:analysis.usable?pauses.length:null,totalPause:analysis.usable?rounded(totalPause):null,
-    average:rounded(analysis.average),maximum:rounded(analysis.maximum),
+    average:gaps.length?rounded(totalPause/gaps.length):null,maximum:gaps.length?rounded(Math.max(...gaps.map(g=>g.duration))):null,
     pauseShare:analysis.usable&&analysis.span?rounded(totalPause/analysis.span*100):null,
     fillers:transcript.trim()?candidates.filter(c=>c.type==='filler').length:null,
     repeats:transcript.trim()?candidates.filter(c=>c.type==='repeat').length:null,
