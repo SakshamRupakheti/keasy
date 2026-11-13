@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A quiet place to record, listen, and find your next speaking practice."><title>keasy · speaking practice</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<a class="skip" href="#workspace">Skip to practice</a>
+<header class="header"><a href="/" class="wordmark" aria-label="keasy home">keasy<span class="brand-dot"></span></a><span class="tagline">a little room to speak.</span><nav aria-label="Main navigation"><a href="#workspace" aria-current="page">Practice</a><button id="about-open" class="text-button">How it works <span aria-hidden="true">↗</span></button></nav></header>
+<main id="workspace">
+  <section class="intro" aria-labelledby="page-title"><div><p class="eyebrow"><span class="small-line"></span> YOUR PRACTICE, AT YOUR PACE</p><h1>Make room<br>for <em>your voice.</em></h1></div><div class="intro-note"><p>Say something.<br>Listen back.<br>Try one small thing.</p><span>No perfect takes required.</span></div></section>
+  <div class="workspace-grid">
+    <aside class="setup" aria-labelledby="setup-title"><div class="section-label"><span>01</span><h2 id="setup-title">Set your intention</h2></div>
+      <fieldset class="modes"><legend>What brings you here?</legend><label class="mode"><input type="radio" name="mode" value="public_speaking" checked><span><strong>Public speaking</strong><small>Give your ideas room to land.</small></span></label><label class="mode"><input type="radio" name="mode" value="stuttering_support"><span><strong>Speaking with ease</strong><small>Support for people who stutter.</small></span></label></fieldset>
+      <label class="field-label" for="language">Feedback language</label><select id="language"><option>English</option><option>Hindi</option><option>Hinglish</option></select>
+      <label class="field-label" for="goal">One thing to work on <span>(optional)</span></label><textarea id="goal" maxlength="300" rows="3" placeholder="I want to explain my project without rushing."></textarea>
+      <div class="prompt-note"><span class="eyebrow">A PLACE TO START</span><p id="practice-prompt">Tell someone about something you’re making. What is it, and why does it matter to you?</p><button id="new-prompt" class="text-button">Try another prompt <span aria-hidden="true">↗</span></button></div>
+      <p class="support-note" id="mode-note">Focus on sharing one clear idea. You choose what, if anything, to change.</p>
+    </aside>
+    <section class="session" aria-labelledby="session-title"><div class="section-label"><span>02</span><h2 id="session-title">Take the floor</h2><span class="session-limit">UP TO 2 MINUTES</span></div>
+      <div class="recording-area"><div class="recording-top"><span id="record-state" class="record-state">READY WHEN YOU ARE</span><span id="timer" class="timer" aria-label="Recording duration">00:00</span></div>
+        <div class="wave-wrap"><canvas id="wave" width="900" height="140" aria-label="Your audio waveform"></canvas><p id="wave-empty">This space is yours.</p></div>
+        <div class="record-actions"><button id="record" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 10v2a6 6 0 0 0 12 0v-2M12 18v3m-3 0h6"/></svg><span>Start recording</span></button><span class="or">or</span><button id="upload" class="text-button">Upload audio <span aria-hidden="true">↑</span></button><input type="file" id="audio-file" accept="audio/*,.m4a,.wav,.mp3,.ogg,.webm" hidden></div>
+        <p class="record-hint">English, हिन्दी, or a bit of both. Up to 3 MB.</p>
+      </div>
+      <div id="audio-tools" class="audio-tools" hidden><audio id="playback" controls preload="metadata" aria-label="Play your recording"></audio><button id="clear" class="text-button">Clear take</button></div>
+      <p id="notice" class="notice" role="status" aria-live="polite">Your recording stays in this tab until you choose cloud transcription.</p>
+      <div id="review" hidden>
+        <div class="review-heading"><h3>Listen before you judge.</h3><span class="eyebrow">YOUR TAKE</span></div>
+        <dl class="measurements"><div><dt>Recording</dt><dd id="duration-value">—</dd></div><div><dt>Estimated pace</dt><dd id="pace-value">—</dd></div><div><dt>Mean quiet gap</dt><dd id="pause-value">—</dd></div></dl>
+        <p class="metric-note">Quiet gaps are estimated from volume, not diagnosed speech blocks. Pace needs a transcript. No number here is a grade.</p>
+        <div id="gap-area" hidden><h4>Places to listen again</h4><div id="gaps" class="gap-list"></div></div>
+        <div class="transcript-heading"><label class="field-label" for="transcript">Your words</label><button id="transcribe" class="text-button" disabled>Transcribe in cloud <span aria-hidden="true">↗</span></button></div>
+        <textarea id="transcript" rows="5" maxlength="12000" placeholder="Type or paste what you said, or connect cloud transcription. Review the words before asking for feedback."></textarea>
+        <p id="transcription-status" class="field-help">Cloud transcription is not connected.</p>
+        <div id="candidate-area" hidden><h4>Check these words in context</h4><p class="field-help">Possible hesitations or repetitions, not confirmed mistakes. Uncheck anything that does not fit.</p><div id="candidates" class="candidate-list"></div><label class="check"><input type="checkbox" id="events-reviewed"><span>I reviewed these candidate words.</span></label></div>
+        <label class="check consent"><input id="cloud-consent" type="checkbox"><span>Allow cloud processing for this take. Audio goes to Groq only when I request transcription. My goal and measurements go through OpenRouter when I request coaching. <a href="/privacy.html">Privacy details</a></span></label>
+        <div class="coaching-actions"><button id="coach" class="primary" disabled>Find my next step <span aria-hidden="true">↗</span></button><p id="coaching-status">Cloud coaching is not connected.</p></div>
+        <section id="feedback-area" class="feedback" hidden aria-labelledby="feedback-title"><p class="eyebrow">ONE THING TO TRY</p><h3 id="feedback-title">Your next practice</h3><p id="feedback" aria-live="polite"></p><span class="field-help">Llama-generated coaching. Check what feels useful to you.</span></section>
+        <div class="export-row"><button id="download" class="text-button">Download session notes <span aria-hidden="true">↓</span></button><span>Saved only when you choose.</span></div>
+      </div>
+    </section>
+  </div>
+  <section class="closing-note"><svg class="asterisk" width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M18 3v30M3 18h30M7 7l22 22M7 29 29 7"/></svg><p>Your message matters more<br>than a flawless delivery.</p><span>Practice support.<br>Not a clinical assessment.</span></section>
+</main>
+<footer><span class="wordmark footer-logo">keasy</span><span>A practice in progress.</span><nav aria-label="Legal"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav></footer>
+<dialog id="about"><button id="about-close" class="text-button dialog-close" aria-label="Close how it works">Close ×</button><p class="eyebrow">A SMALL PRACTICE</p><h2>Record. Review. Repeat.</h2><ol><li><strong>Set your intention.</strong> Choose a practice mode and the language for feedback.</li><li><strong>Make a short recording.</strong> Play it back, inspect quiet gaps, and review your transcript.</li><li><strong>Choose one next step.</strong> Connected cloud coaching uses your measurements and goal to suggest a small activity.</li></ol><p>Recording, playback, and manual review work without cloud services. This preview never fills missing results with pretend feedback.</p><p>“Speaking with ease” supports communication and participation. It does not diagnose or treat stuttering.</p></dialog>
+</body></html>
+
