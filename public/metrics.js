@@ -32,7 +32,7 @@ export function analyzeSamples(samples, sampleRate) {
       quietStart = null;
     }
   }
-  return {duration, span: (last - first + 1) * hop / sampleRate, gaps,
+  return {duration, start:first * hop / sampleRate, end:Math.min(duration,(last + 1) * hop / sampleRate), span: (last - first + 1) * hop / sampleRate, gaps,
     average: gaps.length ? gaps.reduce((n, g) => n + g.duration, 0) / gaps.length : null,
     maximum: gaps.length ? Math.max(...gaps.map(g => g.duration)) : null, peaks, usable: true};
 }
@@ -50,3 +50,46 @@ export function findCandidates(text) {
   return candidates;
 }
 export const rounded = value => value === null ? null : Math.round(value * 100) / 100;
+
+// Keep provider timestamps as estimates. Never invent timing for missing words.
+export function validateWordTimings(words, duration) {
+  if (!Array.isArray(words) || !words.length || !Number.isFinite(duration)) return [];
+  let previousEnd=0;
+  for (const word of words) {
+    if (typeof word.word !== 'string' || !word.word.trim() || !Number.isFinite(word.start) ||
+        !Number.isFinite(word.end) || word.start < 0 || word.end <= word.start ||
+        word.end > duration + 0.05 || word.start < previousEnd - 0.05) return [];
+    previousEnd=word.end;
+  }
+  return words.map(w=>({word:w.word.trim(),start:w.start,end:Math.min(duration,w.end)}));
+}
+
+export function buildReport(analysis, transcript='', rawWords=[]) {
+  const words=validateWordTimings(rawWords,analysis.duration);
+  const count=transcript.trim() ? countWords(transcript) : null;
+  const tokens=text=>[...new Intl.Segmenter('hi',{granularity:'word'}).segment(text.normalize('NFC'))].filter(s=>s.isWordLike).map(s=>s.segment.toLocaleLowerCase()).join('|');
+  // Partial provider alignments cannot label the full transcript or define its pace.
+  const aligned=Boolean(words.length && count && tokens(words.map(w=>w.word).join(' '))===tokens(transcript));
+  const timedWords=aligned ? words : [];
+  const span=analysis.usable ? (aligned ? words.at(-1).end-words[0].start : analysis.span) : null;
+  const totalPause=analysis.gaps.reduce((sum,g)=>sum+g.duration,0);
+  const pauses=analysis.gaps.map(g=>{
+    const overlaps=timedWords.some(w=>w.start < g.end-0.08 && w.end > g.start+0.08);
+    const before=timedWords.findLastIndex(w=>w.end <= g.start+0.08);
+    const after=timedWords.findIndex(w=>w.start >= g.end-0.08);
+    const matched=!overlaps && before>=0 && after===before+1;
+    return {...g,before:matched?timedWords.slice(Math.max(0,before-2),before+1).map(w=>w.word).join(' '):null,
+      after:matched?timedWords.slice(after,after+3).map(w=>w.word).join(' '):null,
+      afterIndex:matched?after:null};
+  });
+  const candidates=transcript.trim()?findCandidates(transcript):[];
+  return {wordCount:count,words:timedWords,aligned,span,
+    rateBasis:aligned?'first to last timed word':'first to last detected audio activity',
+    wps:count && span?rounded(count/span):null,wpm:count && span?Math.round(count*60/span):null,
+    pauses,pauseCount:analysis.usable?pauses.length:null,totalPause:analysis.usable?rounded(totalPause):null,
+    average:rounded(analysis.average),maximum:rounded(analysis.maximum),
+    pauseShare:analysis.usable&&analysis.span?rounded(totalPause/analysis.span*100):null,
+    fillers:transcript.trim()?candidates.filter(c=>c.type==='filler').length:null,
+    repeats:transcript.trim()?candidates.filter(c=>c.type==='repeat').length:null,
+    candidates};
+}

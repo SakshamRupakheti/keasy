@@ -1,0 +1,25 @@
+// Only injected by browser-server.mjs. Data are explicitly synthetic, not speech.
+function fixtureWav(){
+  const rate=16000,length=rate*5,buffer=new ArrayBuffer(44+length*2),view=new DataView(buffer);
+  const text=(at,s)=>[...s].forEach((c,i)=>view.setUint8(at+i,c.charCodeAt(0)));
+  text(0,'RIFF');view.setUint32(4,36+length*2,true);text(8,'WAVE');text(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);text(36,'data');view.setUint32(40,length*2,true);
+  for(let i=0;i<length;i++){const t=i/rate,active=t>=1&&t<2||t>=3&&t<4;view.setInt16(44+i*2,active?Math.sin(t*440*2*Math.PI)*12000:0,true);}
+  return new Blob([buffer],{type:'audio/wav'});
+}
+Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})},configurable:true});
+window.MediaRecorder=class extends EventTarget{
+  static isTypeSupported(){return true;}
+  constructor(){super();this.state='inactive';this.mimeType='audio/wav';}
+  start(){this.state='recording';}
+  stop(){this.state='inactive';const event=new Event('dataavailable');Object.defineProperty(event,'data',{value:fixtureWav()});this.dispatchEvent(event);this.dispatchEvent(new Event('stop'));}
+};
+const realFetch=window.fetch.bind(window);
+window.fetch=async(url,options)=>{
+  if(url==='/api/status')return Response.json({transcription:true,coaching:true});
+  if(url==='/api/transcribe'){
+    if(new URLSearchParams(location.search).has('fail'))return Response.json({error:'Synthetic provider limit reached.'},{status:429});
+    return Response.json({text:'Hello world my friend',words:[{word:'Hello',start:1,end:1.5},{word:'world',start:1.5,end:2},{word:'my',start:3,end:3.5},{word:'friend',start:3.5,end:4}]});
+  }
+  if(url==='/api/coach')return Response.json({feedback:'You made time for practice. Your average quiet pause was 1 s. Replay it and notice where your idea continued.'});
+  return realFetch(url,options);
+};

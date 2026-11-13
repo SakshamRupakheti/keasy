@@ -1,132 +1,145 @@
-import {analyzeSamples, countWords, findCandidates, rounded} from './metrics.js';
-const $ = id => document.getElementById(id);
-const state = {blob:null, url:null, analysis:null, recorder:null, stream:null, timer:null, busy:false, caps:{}, candidates:[], feedback:null, revision:0};
-const prompts = {
-  public_speaking:['Tell someone about something you’re making. What is it, and why does it matter to you?','Explain a small decision you made recently. What helped you choose?','Introduce a place you know well to someone who has never been there.'],
-  stuttering_support:['Share something you would like a listener to know about you. Take the space you need.','Talk about something you enjoyed recently. You do not have to finish in a particular way.','Describe an idea that matters to you, using the words you want to use.']
-};
-let promptIndex = 0;
-const mode = () => document.querySelector('input[name="mode"]:checked').value;
-const notice = (text, error = false) => { $('notice').textContent = text; $('notice').classList.toggle('error',error); };
-const clock = seconds => `${Math.floor(seconds/60).toString().padStart(2,'0')}:${Math.floor(seconds%60).toString().padStart(2,'0')}`;
-function updateControls() {
-  const recording = state.recorder?.state === 'recording';
-  $('upload').disabled = state.busy || recording;
-  $('record').disabled = state.busy;
-  $('clear').disabled = state.busy || recording;
-  $('transcribe').disabled = state.busy || recording || !state.blob || !state.caps.transcription || !$('cloud-consent').checked;
-  $('coach').disabled = state.busy || recording || !state.analysis?.usable || !state.caps.coaching || !$('cloud-consent').checked || !$('transcript').value.trim();
-  $('transcription-status').textContent = state.caps.transcription ? 'Review the transcript. Automatic transcription can miss or add words.' : 'Cloud transcription is not connected. You can type your transcript here.';
-  $('coaching-status').textContent = state.caps.coaching ? 'Review your words and allow cloud processing to continue.' : 'Cloud coaching is not connected. You can still review and download your take.';
+import {analyzeSamples,buildReport} from './metrics.js';
+import {passage,topics} from './practice.js';
+import {runAutomaticAnalysis} from './session.js';
+const $=id=>document.getElementById(id);
+const state={blob:null,url:null,analysis:null,report:null,words:[],recorder:null,stream:null,timer:null,busy:false,caps:{},feedback:null,passageIndex:0,take:null};
+const exercise=()=>document.querySelector('input[name="exercise"]:checked').value;
+const clock=seconds=>`${Math.floor(seconds/60).toString().padStart(2,'0')}:${Math.floor(seconds%60).toString().padStart(2,'0')}`;
+const preciseTime=seconds=>`${clock(seconds)}.${Math.floor((seconds%1)*100).toString().padStart(2,'0')}`;
+const notice=(text,error=false)=>{$('notice').textContent=text;$('notice').classList.toggle('error',error);};
+const fmt=(value,unit='')=>value===null?'—':`${value}${unit}`;
+function updateControls(){
+  const recording=state.recorder?.state==='recording',locked=state.busy||recording;
+  $('record').disabled=state.busy;$('upload').disabled=locked;$('clear').disabled=locked;
+  for(const control of document.querySelectorAll('.setup input,.setup select,.setup textarea,#duration,#new-prompt'))control.disabled=locked;
+  $('cloud-consent').disabled=locked||!state.caps.transcription;
+  $('transcript').disabled=locked;$('download').disabled=locked;
+  $('analyze').disabled=locked||!state.caps.transcription||!$('cloud-consent').checked;
+  $('review').setAttribute('aria-busy',String(state.busy));
+  $('record-hint').textContent=recording?'Finish whenever you like. Pauses will not stop your recording.':
+    state.caps.transcription&&$('cloud-consent').checked?'Finish speaking to get your results automatically.':
+    state.caps.transcription?'Allow automatic analysis once to get words, pace, and pauses after each take.':'Recording and pause estimates work. Automatic word analysis is not connected yet.';
 }
-function invalidateFeedback() { state.revision++; state.feedback=null; $('feedback-area').hidden=true; }
-function drawWave() {
-  const canvas = $('wave'), ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  const peaks = state.analysis?.peaks;
-  if (!peaks) {ctx.strokeStyle='#61705c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,125);ctx.lineTo(900,125);ctx.stroke();return;}
-  const maximum = Math.max(...peaks,0.01);
-  ctx.strokeStyle='#d8e3aa';ctx.lineWidth=2;
-  peaks.forEach((value,index)=>{const x=(index+.5)*canvas.width/peaks.length;const height=Math.max(2,value/maximum*110);ctx.beginPath();ctx.moveTo(x,70-height/2);ctx.lineTo(x,70+height/2);ctx.stroke();});
+function updatePrompt(){
+  const language=$('language').value,isReading=exercise()==='read';
+  $('topic-options').hidden=isReading;$('custom-topic-field').hidden=$('topic').value!=='custom';
+  $('new-prompt').hidden=!isReading;$('prompt-kind').textContent=isReading?'READ ALOUD':'TALK ABOUT THIS';
+  const content=isReading?passage(language,state.passageIndex):topics.find(t=>t.id===$('topic').value);
+  $('prompt-title').textContent=isReading?content.title:content[language];
+  $('practice-prompt').textContent=isReading?content.text:content.id==='custom'?$('custom-topic').value.trim()||'Choose something you would like to talk about.':content.prompts[language];
+  $('practice-prompt').lang=language==='Hindi'?'hi':'en';
+  $('prompt-instruction').textContent=isReading?'Read at a comfortable pace. You can finish before the timer.':'Use your own words. You can finish before the timer.';
 }
-function metrics() {
-  const analysis=state.analysis, transcript=$('transcript').value;
-  const reviewed=$('events-reviewed').checked;
-  const count=type => state.candidates.filter(c=>c.type===type && c.included).length;
-  return {average_pause_s:rounded(analysis?.average ?? null),max_pause_s:rounded(analysis?.maximum ?? null),
-    speech_rate_wpm:analysis?.span && transcript.trim() ? Math.round(countWords(transcript)*60/analysis.span) : null,
-    fillers:{status:reviewed?'user_reviewed':'unreviewed_candidates',count:count('filler')},
-    repeats:{status:reviewed?'user_reviewed':'unreviewed_candidates',count:count('repeat')}};
+function updateTopics(){const selected=$('topic').value;$('topic').replaceChildren(...topics.map(t=>{const option=document.createElement('option');option.value=t.id;option.textContent=t[$('language').value];return option;}));if(selected)$('topic').value=selected;updatePrompt();}
+function drawWave(){
+  const canvas=$('wave'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
+  const peaks=state.analysis?.peaks;ctx.strokeStyle=peaks?'#d8e3aa':'#61705c';ctx.lineWidth=2;
+  if(!peaks){ctx.beginPath();ctx.moveTo(0,90);ctx.lineTo(900,90);ctx.stroke();return;}
+  const maximum=Math.max(...peaks,0.01);peaks.forEach((v,i)=>{const x=(i+.5)*canvas.width/peaks.length,h=Math.max(2,v/maximum*85);ctx.beginPath();ctx.moveTo(x,50-h/2);ctx.lineTo(x,50+h/2);ctx.stroke();});
 }
-function refreshMetrics() {
-  const m=metrics();
-  $('duration-value').textContent=state.analysis ? `${state.analysis.duration.toFixed(1)} s` : '—';
-  $('pause-value').textContent=m.average_pause_s === null ? '—' : `${m.average_pause_s} s`;
-  $('pace-value').textContent=m.speech_rate_wpm === null ? '—' : `${m.speech_rate_wpm} wpm`;
-  updateControls();
-}
-function refreshCandidates() {
-  state.candidates=findCandidates($('transcript').value).map(c=>({...c,included:true}));
-  $('events-reviewed').checked=false;
-  $('candidate-area').hidden=!state.candidates.length;
-  $('candidates').replaceChildren();
-  state.candidates.forEach(c=>{
-    const label=document.createElement('label'), checkbox=document.createElement('input'), word=document.createElement('span'), type=document.createElement('small');
-    checkbox.type='checkbox';checkbox.checked=true;word.textContent=c.text;type.textContent=c.type==='repeat'?'repeat?':'hesitation?';
-    checkbox.addEventListener('change',()=>{c.included=checkbox.checked;invalidateFeedback();refreshMetrics();});
-    label.append(checkbox,word,type);$('candidates').append(label);
+function replay(time){const audio=$('playback');audio.currentTime=Math.max(0,time-.15);audio.play().catch(()=>notice('Use the player to start playback.',true));}
+function renderPauses(report){
+  $('gaps').replaceChildren();
+  $('pause-empty').textContent=!state.analysis.usable?'No clear audio activity was detected.':report.pauses.length?'':'No internal quiet pauses of 0.3 seconds or longer were detected.';
+  for(const gap of report.pauses){
+    const item=document.createElement('li'),button=document.createElement('button'),time=document.createElement('span'),length=document.createElement('strong'),context=document.createElement('span');
+    time.className='pause-time';time.textContent=preciseTime(gap.start);length.textContent=`${gap.duration.toFixed(2)} s`;
+    context.className='pause-context';context.textContent=gap.before&&gap.after?`“${gap.before}” → “${gap.after}”`:'Word context unavailable for this quiet interval';
+    button.setAttribute('aria-label',`Replay pause at ${preciseTime(gap.start)}, ${gap.duration.toFixed(2)} seconds. ${context.textContent}`);
+    button.addEventListener('click',()=>replay(gap.start-.35));button.append(time,length,context);item.append(button);$('gaps').append(item);
+  }
+  $('timed-transcript-area').hidden=!report.aligned;$('timed-transcript').replaceChildren();
+  report.words.forEach((word,index)=>{
+    for(const gap of report.pauses.filter(g=>g.afterIndex===index)){
+      const pause=document.createElement('button');pause.className='pause-token';pause.textContent=`${gap.duration.toFixed(2)} s`;pause.setAttribute('aria-label',`Replay ${gap.duration.toFixed(2)} second pause`);pause.addEventListener('click',()=>replay(gap.start));$('timed-transcript').append(pause,' ');
+    }
+    const button=document.createElement('button');button.className='word-token';button.textContent=word.word;button.setAttribute('aria-label',`Replay ${word.word} at ${preciseTime(word.start)}`);button.addEventListener('click',()=>replay(word.start));$('timed-transcript').append(button,' ');
   });
-  refreshMetrics();
 }
-async function loadAudio(blob) {
-  if (blob.size>3000000) throw new Error('Please choose an audio file smaller than 3 MB.');
-  if (!blob.size) throw new Error('The recording is empty. Please try again.');
-  const AudioContext=window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) throw new Error('This browser cannot analyze audio. Try a current Chrome, Edge, or Safari browser.');
-  const context=new AudioContext();
-  let decoded;
-  try {decoded=await context.decodeAudioData(await blob.arrayBuffer());} catch {throw new Error('This audio format could not be read. Try WAV, MP3, or M4A.');} finally {await context.close();}
-  if (decoded.duration>120.5) throw new Error('Please choose a recording no longer than 2 minutes.');
-  const mono=new Float32Array(decoded.length);
-  for(let channel=0;channel<decoded.numberOfChannels;channel++){const data=decoded.getChannelData(channel);for(let i=0;i<data.length;i++)mono[i]+=data[i]/decoded.numberOfChannels;}
-  const analysis=analyzeSamples(mono,decoded.sampleRate);
-  clearTake();
-  state.blob=blob;state.analysis=analysis;state.url=URL.createObjectURL(blob);
-  $('playback').src=state.url;$('audio-tools').hidden=false;$('review').hidden=false;$('wave-empty').hidden=true;
-  $('timer').textContent=clock(decoded.duration);$('record-state').textContent='YOUR TAKE IS READY';
-  $('gaps').replaceChildren();$('gap-area').hidden=!analysis.gaps.length;
-  analysis.gaps.forEach(g=>{const button=document.createElement('button');button.textContent=`${clock(g.start)} · ${g.duration.toFixed(1)} s gap`;button.setAttribute('aria-label',`Play from quiet gap at ${g.start.toFixed(1)} seconds, lasting ${g.duration.toFixed(1)} seconds`);button.addEventListener('click',()=>{const a=$('playback');a.currentTime=Math.max(0,g.start-0.5);a.play().catch(()=>notice('Use the audio player to start playback.'));});$('gaps').append(button);});
-  drawWave();refreshMetrics();notice(analysis.usable?'Your take is ready. Listen back, then review the words below.':'No clear audio activity was found. Check the microphone or try a clearer recording.',!analysis.usable);
+function renderResults(){
+  if(!state.analysis)return;
+  const r=buildReport(state.analysis,$('transcript').value,state.words);state.report=r;
+  $('review').hidden=false;$('pace-value').textContent=fmt(r.wpm);$('wps-value').textContent=fmt(r.wps);$('words-value').textContent=fmt(r.wordCount);
+  $('count-value').textContent=fmt(r.pauseCount);$('total-value').textContent=fmt(r.totalPause,' s');$('pause-value').textContent=fmt(r.average,' s');$('max-value').textContent=fmt(r.maximum,' s');
+  $('results-summary').textContent=r.wordCount&&r.span?`${r.wordCount} words across ${r.span.toFixed(2)} seconds. Your recording is ${state.analysis.duration.toFixed(1)} seconds long.`:`Your recording is ${state.analysis.duration.toFixed(1)} seconds long. Pace and word context need a recognized transcript.`;
+  $('metric-note').textContent=`Estimates, not exact measurements. Pace uses ${r.rateBasis}, including pauses. Quiet pauses use audio volume in 0.02 s frames, with a 0.3 s minimum; leading and trailing quiet are excluded.`;
+  $('fluency-summary').textContent=r.pauseCount===null?'There is not enough clear audio to describe this take.':
+    `${r.pauseCount} quiet ${r.pauseCount===1?'pause':'pauses'} took up ${r.pauseShare}% of the detected audio span.`+(r.fillers===null?' Word patterns need a transcript.':` The transcript flagged ${r.fillers} possible ${r.fillers===1?'hesitation':'hesitations'} and ${r.repeats} adjacent ${r.repeats===1?'repetition':'repetitions'}.`);
+  $('candidate-summary').textContent=r.candidates.length?`Possible candidates: ${r.candidates.map(c=>`${c.text} (${c.type})`).join(', ')}. Check them in context.`:'No candidate words flagged in the current transcript. This does not mean no disfluencies occurred.';
+  renderPauses(r);updateControls();
 }
-function clearTake() {
-  $('playback').pause();$('playback').removeAttribute('src');$('playback').load();
-  if(state.url)URL.revokeObjectURL(state.url);
-  state.url=null;state.blob=null;state.analysis=null;state.candidates=[];
-  $('transcript').value='';$('cloud-consent').checked=false;$('events-reviewed').checked=false;
-  $('review').hidden=true;$('audio-tools').hidden=true;$('candidate-area').hidden=true;$('wave-empty').hidden=false;
-  $('wave-empty').textContent='This space is yours.';
-  $('timer').textContent='00:00';$('record-state').textContent='READY WHEN YOU ARE';invalidateFeedback();drawWave();updateControls();
+function invalidateFeedback(){state.feedback=null;$('feedback-area').hidden=true;}
+function clearTake(){
+  $('playback').pause();$('playback').removeAttribute('src');$('playback').load();if(state.url)URL.revokeObjectURL(state.url);
+  Object.assign(state,{blob:null,url:null,analysis:null,report:null,words:[],feedback:null,take:null});
+  $('transcript').value='';$('review').hidden=true;$('audio-tools').hidden=true;$('wave-empty').hidden=false;$('analyze').hidden=true;
+  $('wave-empty').textContent='Take the space you need.';$('timer').textContent='00:00';$('record-state').textContent='READY WHEN YOU ARE';
+  $('transcription-status').textContent='';$('coaching-status').textContent='';invalidateFeedback();drawWave();updateControls();
 }
-async function record() {
-  if(state.recorder?.state==='recording'){state.recorder.stop();return;}
-  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){notice('Microphone recording needs a supported browser on HTTPS or localhost. You can upload audio instead.',true);return;}
-  try{
-    state.busy=true;updateControls();
-    state.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
-    clearTake();
-    const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
-    const recorder=new MediaRecorder(state.stream,type?{mimeType:type}:undefined);state.recorder=recorder;
-    let chunks=[],bytes=0;const started=Date.now();
-    recorder.addEventListener('dataavailable',event=>{if(event.data.size){chunks.push(event.data);bytes+=event.data.size;if(bytes>2800000 && recorder.state==='recording')recorder.stop();}});
-    recorder.addEventListener('stop',async()=>{
-      clearInterval(state.timer);state.stream?.getTracks().forEach(t=>t.stop());state.stream=null;state.recorder=null;
-      $('record').querySelector('span').textContent='Start recording';$('record-state').classList.remove('active');state.busy=true;updateControls();
-      try {await loadAudio(new Blob(chunks,{type:recorder.mimeType}));}catch(error){notice(error.message,true);}finally{state.busy=false;updateControls();}
-    });
-    recorder.addEventListener('error',()=>{notice('The microphone recording was interrupted. Please try again.',true);if(recorder.state==='recording')recorder.stop();});
-    recorder.start(500);state.busy=false;updateControls();
-    $('record').querySelector('span').textContent='Stop recording';$('record-state').textContent='RECORDING';$('record-state').classList.add('active');$('wave-empty').textContent='Take your time.';
-    notice('Recording in this tab. Your audio has not been uploaded.');
-    state.timer=setInterval(()=>{const elapsed=(Date.now()-started)/1000;$('timer').textContent=clock(elapsed);if(elapsed>=120 && recorder.state==='recording')recorder.stop();},200);
-  }catch(error){state.stream?.getTracks().forEach(t=>t.stop());state.stream=null;state.busy=false;updateControls();notice(error.name==='NotAllowedError'?'Microphone access was declined. Allow it in your browser or upload a recording.':'The microphone could not be started. Check your input device or upload audio.',true);}
+const takeSettings=()=>({exercise:exercise(),language:$('language').value,mode:$('mode').value,goal:$('goal').value.trim(),prompt:$('practice-prompt').textContent});
+async function loadAudio(blob,take){
+  if(blob.size>3000000)throw new Error('Choose an audio file smaller than 3 MB.');if(!blob.size)throw new Error('The recording is empty. Please try again.');
+  const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)throw new Error('This browser cannot analyze audio. Try a current Chrome, Edge, or Safari browser.');
+  const context=new AudioContext();let decoded;
+  try{decoded=await context.decodeAudioData(await blob.arrayBuffer());}catch{throw new Error('This audio could not be read. Try WAV, MP3, or M4A.');}finally{await context.close();}
+  if(decoded.duration>120.5)throw new Error('Choose a recording no longer than 2 minutes.');
+  const mono=new Float32Array(decoded.length);for(let channel=0;channel<decoded.numberOfChannels;channel++){const data=decoded.getChannelData(channel);for(let i=0;i<data.length;i++)mono[i]+=data[i]/decoded.numberOfChannels;}
+  const analysis=analyzeSamples(mono,decoded.sampleRate);clearTake();Object.assign(state,{blob,analysis,take,url:URL.createObjectURL(blob)});
+  $('playback').src=state.url;$('audio-tools').hidden=false;$('wave-empty').hidden=true;$('timer').textContent=clock(decoded.duration);$('record-state').textContent='TAKE COMPLETE';
+  drawWave();renderResults();
 }
 async function api(path,body){const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(100000)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Request failed.');return data;}
-function base64(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(new Error('Could not read this recording.'));reader.readAsDataURL(blob);});}
-async function transcribe(){state.busy=true;updateControls();notice('Transcribing your recording in the cloud…');try{const result=await api('/api/transcribe',{audio:await base64(state.blob),mime:state.blob.type,consent:$('cloud-consent').checked});$('transcript').value=result.text;invalidateFeedback();refreshCandidates();notice('Transcript received. Please check the words against your recording.');}catch(error){notice(error.name==='TimeoutError'?'Transcription timed out. Your recording is still here.':error.message,true);}finally{state.busy=false;updateControls();}}
-function summary(){return {mode:mode(),feedback_language:$('language').value,user_goal:$('goal').value.trim(),metrics:metrics()};}
-async function coach(){state.busy=true;updateControls();notice('Finding one useful next step…');const revision=state.revision;try{const result=await api('/api/coach',{session:summary(),consent:$('cloud-consent').checked});if(revision!==state.revision){notice('Your session changed while feedback was being generated. Request a fresh next step.');return;}state.feedback=result.feedback;$('feedback').textContent=result.feedback;$('feedback').lang=$('language').value==='Hindi'?'hi':'en';$('feedback-area').hidden=false;notice('Your next practice is ready.');}catch(error){notice(error.name==='TimeoutError'?'Coaching timed out. Please try again.':error.message,true);}finally{state.busy=false;updateControls();}}
+const base64=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(new Error('Could not read the recording.'));reader.readAsDataURL(blob);});
+function summary(){const r=state.report;return {mode:state.take.mode,feedback_language:state.take.language,user_goal:state.take.goal,metrics:{average_pause_s:r.average,max_pause_s:r.maximum,speech_rate_wpm:r.wpm,fillers:{status:r.fillers===null?'unknown':'unreviewed_candidates',count:r.fillers},repeats:{status:r.repeats===null?'unknown':'unreviewed_candidates',count:r.repeats}}};}
+async function automaticAnalysis(){
+  if(!state.analysis?.usable){notice('No clear audio activity was detected. Check your microphone and try another take.',true);return;}
+  if(!state.caps.transcription||!$('cloud-consent').checked){
+    $('analyze').hidden=!state.caps.transcription;$('analyze').textContent='Analyze this take';
+    $('transcription-status').textContent=state.caps.transcription?'Allow cloud analysis to recognize your words automatically.':'Word analysis is not connected. Your quiet-pause estimates are ready.';
+    notice('Your recording and quiet-pause estimates are ready.');return;
+  }
+  $('analyze').hidden=true;invalidateFeedback();$('coaching-status').textContent='';
+  try{
+    const result=await runAutomaticAnalysis({
+      onStage:stage=>{notice(stage==='transcribing'?'Recognizing your words and matching their times…':'Your measurements are ready. Preparing one next step…');$('record-state').textContent=stage==='transcribing'?'ANALYZING YOUR TAKE':'PREPARING COACHING';},
+      transcribe:async()=>api('/api/transcribe',{audio:await base64(state.blob),mime:state.blob.type,consent:true,language:state.take.language}),
+      showTranscript:result=>{$('transcript').value=result.text;state.words=result.words||[];renderResults();$('transcription-status').textContent=state.report.aligned?'Automatic transcript. Word times and pause context are estimates; correct any recognition mistakes below.':'Words recognized, but reliable word timings were unavailable. Pace uses the detected audio span; pause-to-word links are omitted.';},
+      coach:state.caps.coaching?async()=>{const result=await api('/api/coach',{session:summary(),consent:true});state.feedback=result.feedback;$('feedback').textContent=result.feedback;$('feedback').lang=state.take.language==='Hindi'?'hi':'en';$('feedback-area').hidden=false;}:null
+    });
+    $('coaching-status').textContent=result.coachingError||(!state.caps.coaching?'Your measurements are ready. Optional Llama coaching is not connected.':'');
+    notice('Your results are ready. Select any timed word or marked pause to listen again.');
+  }catch(error){$('analyze').hidden=false;$('analyze').textContent='Retry automatic analysis';$('transcription-status').textContent='Automatic analysis did not finish. Your recording and local pause estimates are still available.';notice(error.name==='TimeoutError'?'Analysis timed out. Retry with this take.':error.message,true);}
+  finally{$('record-state').textContent='TAKE COMPLETE';}
+}
+async function processTake(blob,take){state.busy=true;updateControls();notice('Measuring the recording…');try{await loadAudio(blob,take);await automaticAnalysis();}catch(error){notice(error.message,true);}finally{state.busy=false;updateControls();if(state.report)$('results-title').focus({preventScroll:true});}}
+async function record(){
+  if(state.recorder?.state==='recording'){state.recorder.stop();return;}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notice('Recording needs a supported browser on HTTPS or localhost. You can use an audio file instead.',true);return;}
+  try{
+    state.busy=true;updateControls();state.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+    const take=takeSettings();clearTake();
+    const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
+    const recorder=new MediaRecorder(state.stream,type?{mimeType:type}:undefined);state.recorder=recorder;
+    const chunks=[],started=Date.now(),limit=Number($('duration').value);let bytes=0;
+    recorder.addEventListener('dataavailable',event=>{if(event.data.size){chunks.push(event.data);bytes+=event.data.size;if(bytes>2800000&&recorder.state==='recording')recorder.stop();}});
+    recorder.addEventListener('stop',async()=>{clearInterval(state.timer);state.stream?.getTracks().forEach(t=>t.stop());state.stream=null;state.recorder=null;$('record').querySelector('span').textContent='Start speaking';$('record-state').classList.remove('active');await processTake(new Blob(chunks,{type:recorder.mimeType}),take);});
+    recorder.addEventListener('error',()=>{notice('Recording was interrupted. Please try again.',true);if(recorder.state==='recording')recorder.stop();});
+    recorder.start(500);state.busy=false;$('record').querySelector('span').textContent='Finish speaking';$('record-state').textContent='SPEAK NOW';$('record-state').classList.add('active');$('wave-empty').textContent='We’re listening.';updateControls();
+    notice(`Read or speak about the topic above. Your take ends after ${limit} seconds, or when you press Finish speaking.`);
+    state.timer=setInterval(()=>{const elapsed=(Date.now()-started)/1000;$('timer').textContent=clock(elapsed);if(elapsed>=limit&&recorder.state==='recording')recorder.stop();},200);
+  }catch(error){state.stream?.getTracks().forEach(t=>t.stop());state.stream=null;state.recorder=null;state.busy=false;updateControls();notice(error.name==='NotAllowedError'?'Microphone access was declined. Allow it in your browser or use a recording.':'The microphone could not be started. Check your input device or use a recording.',true);}
+}
 $('record').addEventListener('click',record);$('upload').addEventListener('click',()=>$('audio-file').click());
-$('audio-file').addEventListener('change',async event=>{const file=event.target.files[0];if(!file)return;state.busy=true;updateControls();try{await loadAudio(file);}catch(error){notice(error.message,true);}finally{state.busy=false;event.target.value='';updateControls();}});
-$('clear').addEventListener('click',()=>{clearTake();notice('Take cleared from this tab. Downloaded files and cloud-provider records are not affected.');});
-$('transcribe').addEventListener('click',transcribe);$('coach').addEventListener('click',coach);
-$('cloud-consent').addEventListener('change',()=>{invalidateFeedback();updateControls();});
-$('transcript').addEventListener('input',()=>{invalidateFeedback();refreshCandidates();});
-$('events-reviewed').addEventListener('change',()=>{invalidateFeedback();refreshMetrics();});
-for(const id of ['language','goal'])$(id).addEventListener('input',invalidateFeedback);
-document.querySelectorAll('input[name="mode"]').forEach(input=>input.addEventListener('change',()=>{promptIndex=0;$('practice-prompt').textContent=prompts[mode()][0];$('mode-note').textContent=mode()==='stuttering_support'?'You do not need to hide repetitions or avoid words. The focus is saying what you want to say.':'Focus on sharing one clear idea. You choose what, if anything, to change.';invalidateFeedback();}));
-$('new-prompt').addEventListener('click',()=>{$('practice-prompt').textContent=prompts[mode()][++promptIndex%prompts[mode()].length];});
+$('audio-file').addEventListener('change',async event=>{const file=event.target.files[0];if(file)await processTake(file,takeSettings());event.target.value='';});
+$('analyze').addEventListener('click',async()=>{state.busy=true;updateControls();try{await automaticAnalysis();}finally{state.busy=false;updateControls();}});
+$('clear').addEventListener('click',()=>{clearTake();notice('Take cleared from this tab. Cloud-provider records and downloaded files are not affected.');});
+$('cloud-consent').addEventListener('change',updateControls);
+$('transcript').addEventListener('input',()=>{state.words=[];invalidateFeedback();renderResults();$('transcription-status').textContent='Edited transcript. Word timing links were removed; pace now uses detected audio activity.';$('coaching-status').textContent='';$('analyze').hidden=!state.caps.transcription;$('analyze').textContent='Analyze original recording again';});
+$('language').addEventListener('change',updateTopics);$('topic').addEventListener('change',updatePrompt);$('custom-topic').addEventListener('input',updatePrompt);
+document.querySelectorAll('input[name="exercise"]').forEach(input=>input.addEventListener('change',updatePrompt));
+$('new-prompt').addEventListener('click',()=>{state.passageIndex++;updatePrompt();});
 $('about-open').addEventListener('click',()=>$('about').showModal());$('about-close').addEventListener('click',()=>$('about').close());
-$('download').addEventListener('click',()=>{const data={product:'keasy',version:1,created_at:new Date().toISOString(),...summary(),transcript:$('transcript').value,feedback:state.feedback,measurement_note:'Quiet gaps are estimated from audio energy; they are not confirmed speech pauses or blocks.'};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`keasy-session-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('download').addEventListener('click',()=>{const data={product:'keasy',version:2,created_at:new Date().toISOString(),practice:state.take,...summary(),report:state.report,transcript:$('transcript').value,feedback:state.feedback,measurement_note:'Quiet gaps and word timestamps are estimates, not a clinical fluency assessment.'};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`keasy-session-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 window.addEventListener('beforeunload',()=>{state.stream?.getTracks().forEach(t=>t.stop());if(state.url)URL.revokeObjectURL(state.url);});
-drawWave();
-fetch('/api/status').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(caps=>{state.caps=caps;updateControls();}).catch(()=>{notice('Cloud status is unavailable. Local recording and review still work.',true);updateControls();});
+updateTopics();drawWave();updateControls();
+fetch('/api/status').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(caps=>{state.caps=caps;$('connection-status').textContent=caps.transcription?'Automatic word analysis is connected.':'Automatic word analysis is not connected yet.';updateControls();}).catch(()=>{$('connection-status').textContent='Cloud status is unavailable. Local recording still works.';updateControls();});

@@ -12,7 +12,7 @@ npm test
 npm run build
 ```
 
-Open http://127.0.0.1:4173. Record up to two minutes or upload an audio file under 3 MB. Play it back, inspect approximate quiet gaps, edit the transcript, review candidate words, and download session notes. No sample results are shown as real data.
+Open http://127.0.0.1:4173. Choose **Read aloud** or **Talk about a topic**, select English, Hindi, or Hinglish, and start speaking. Finish manually or let the one/two-minute timer stop the take. With connected transcription and once-per-tab cloud consent, results appear automatically: transcript, words per minute/second, pause count/durations, surrounding words, and optional coaching. Uploaded audio (up to two minutes, under 3 MB) follows the same sequence. Transcript editing is optional. The reading passage is never counted as the user's speech.
 
 ## Cloud connections
 
@@ -25,9 +25,11 @@ Coaching sends the aggregate summary and goal, not full audio/transcript. OpenRo
 ## Measurement definitions
 
 - Quiet gaps: internal intervals of at least 0.3 s below an audio-energy threshold, excluding leading/trailing quiet. This is an estimate, not VAD-confirmed silence or stuttering detection.
-- Pace: reviewed transcript word count / estimated active-span minutes, including internal quiet intervals. Word segmentation uses `Intl.Segmenter`; mixed-language comparisons need caution.
-- Candidates: conservative hesitation tokens and adjacent repeated words. `like`, `matlab`, and `toh` are not automatically tagged. Users can exclude candidates and mark review complete.
-- No meaningful audio or no qualifying gaps yields null measurements, not a good/bad score.
+- Pace: transcript word count / span from first to last recognized word, including pauses. Missing or invalid timestamps fall back to the detected audio-activity span, labeled in the UI. WPS uses seconds; WPM uses minutes. Word segmentation uses `Intl.Segmenter`; mixed-language comparisons need caution.
+- Word context: valid, ordered provider word times are matched to quiet intervals. Missing, partial, contradictory, overlapping, or edited alignments lose their word links. Timing estimates are not forced alignment or exact speech boundaries.
+- Candidates: conservative hesitation tokens and adjacent repeated words. `like`, `matlab`, and `toh` are not automatically tagged. Automatic recognition can omit disfluencies, so counts remain unreviewed candidates.
+- Fluency snapshot: descriptive pause count, total quiet time/share, and transcript candidate counts. No clinical fluency score or claim of precision. Quiet intervals are not assumed to be speech blocks.
+- No meaningful audio yields unknown measurements. Continuous detected audio gives zero pause count/total, with unknown mean and maximum because there are no qualifying pauses.
 
 ## Architecture
 
@@ -41,9 +43,10 @@ See `PROJECT_RULES.md` and `LAUNCH_CHECKLIST.md`. A working preview is not a pub
 
 ## Verification record
 
-- 13 Node tests pass, including mocked provider calls, consent enforcement, sanitized provider errors, and bounded retries for invalid feedback.
+- 24 Node tests pass, including timing/context validation, WPS/WPM formulas, automatic sequencing, language selection, consent enforcement, sanitized provider errors, and bounded coaching retries.
 - 6 Python dataset-validation tests pass. The training dependencies and GPU training have not been exercised.
 - Build and deployed homepage/status smoke checks pass. Neither live inference nor live transcription has been tested without credentials.
-- Desktop and 390 px mobile layouts inspected; mode, language, practice prompts, help dialog, Escape dismissal, and focus restoration checked. Accessible section labels resolve.
-- Browser file-upload automation is blocked by the extension's file-access permission. Recording, upload, playback, review, and export still require a complete real-audio browser acceptance test.
+- Desktop and 390 px mobile layouts inspected; reading/topic selection, custom topics, Hindi/Hinglish passages, and pause-result layout checked without horizontal overflow.
+- A clearly labeled development-only browser harness (`node tests/browser-server.mjs`, port 4174) verifies start/finish → automatic results, playback seeking, transcript correction, consent opt-out, and provider-failure recovery with synthetic audio and mocked responses. It is not served by the application or deployed as a function.
+- Real microphone/audio/provider accuracy remains unverified without credentials and a real-speech benchmark. Browser file upload is blocked by extension file-access permission, and the download verification tool timed out; those acceptance checks remain open.
 - Source is maintained in the private `SakshamRupakheti/keasy` GitHub repository. Vercel source deployment is manual; automatic Git deployments are not connected.

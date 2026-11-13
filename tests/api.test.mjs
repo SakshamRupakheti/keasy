@@ -57,3 +57,10 @@ test('transcription validates MIME and forwards audio with multilingual model',a
   const res=await call(transcribe,{consent:true,audio,mime:'audio/wav'});
   assert.equal(res.statusCode,200);assert.equal(res.body.text,'Hello मेरा project');assert.equal(calls,1);
 });
+
+test('transcription passes chosen language but leaves Hinglish multilingual',async t=>{
+  const languages=[];setup(t,async(url,options)=>{languages.push(options.body.get('language'));assert.equal(options.body.get('timestamp_granularities[]'),'word');return Response.json({text:'hello',words:[{word:'hello',start:0,end:1}]});});
+  for(const language of ['English','Hindi','Hinglish'])assert.equal((await call(transcribe,{consent:true,audio:'YQ==',mime:'audio/wav',language})).statusCode,200);
+  assert.deepEqual(languages,['en','hi',null]);
+  assert.equal((await call(transcribe,{consent:true,audio:'YQ==',mime:'audio/wav',language:'invalid'})).statusCode,400);
+});
