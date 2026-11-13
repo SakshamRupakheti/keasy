@@ -6,7 +6,16 @@ function fixtureWav(){
   for(let i=0;i<length;i++){const t=i/rate,active=t>=1&&t<2||t>=3&&t<4;view.setInt16(44+i*2,active?Math.sin(t*440*2*Math.PI)*12000:0,true);}
   return new Blob([buffer],{type:'audio/wav'});
 }
-Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})},configurable:true});
+Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
+  const context=new AudioContext(),oscillator=context.createOscillator(),gain=context.createGain(),destination=context.createMediaStreamDestination();
+  oscillator.connect(gain);gain.connect(destination);oscillator.frequency.value=440;
+  const signal=new URLSearchParams(location.search).get('signal');
+  for(let second=0;second<125;second++)gain.gain.setValueAtTime(signal==='quiet'?0:signal==='loud'?.15:second%6<3?.08:0,context.currentTime+second);
+  oscillator.start();await context.resume();
+  const track=destination.stream.getAudioTracks()[0],stop=track.stop.bind(track);
+  track.stop=()=>{stop();oscillator.stop();context.close();};
+  return destination.stream;
+}},configurable:true});
 window.MediaRecorder=class extends EventTarget{
   static isTypeSupported(){return true;}
   constructor(){super();this.state='inactive';this.mimeType='audio/wav';}
@@ -15,7 +24,7 @@ window.MediaRecorder=class extends EventTarget{
 };
 const realFetch=window.fetch.bind(window);
 window.fetch=async(url,options)=>{
-  if(url==='/api/status')return Response.json({transcription:true,coaching:true});
+  if(url==='/api/status'){const connected=!new URLSearchParams(location.search).has('disconnected');return Response.json({transcription:connected,coaching:connected});}
   if(url==='/api/transcribe'){
     if(new URLSearchParams(location.search).has('fail'))return Response.json({error:'Synthetic provider limit reached.'},{status:429});
     return Response.json({text:'Hello world my friend',words:[{word:'Hello',start:1,end:1.5},{word:'world',start:1.5,end:2},{word:'my',start:3,end:3.5},{word:'friend',start:3.5,end:4}]});

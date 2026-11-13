@@ -70,6 +70,7 @@ export function buildReport(analysis, transcript='', rawWords=[]) {
   const tokens=text=>[...new Intl.Segmenter('hi',{granularity:'word'}).segment(text.normalize('NFC'))].filter(s=>s.isWordLike).map(s=>s.segment.toLocaleLowerCase()).join('|');
   // Partial provider alignments cannot label the full transcript or define its pace.
   const aligned=Boolean(words.length && count && tokens(words.map(w=>w.word).join(' '))===tokens(transcript));
+  const alignmentReason=aligned?null:!count?'no_transcript':!Array.isArray(rawWords)||!rawWords.length?'missing_timings':!words.length?'invalid_timings':'transcript_mismatch';
   const timedWords=aligned ? words : [];
   const span=analysis.usable ? (aligned ? words.at(-1).end-words[0].start : analysis.span) : null;
   const totalPause=analysis.gaps.reduce((sum,g)=>sum+g.duration,0);
@@ -80,10 +81,10 @@ export function buildReport(analysis, transcript='', rawWords=[]) {
     const matched=!overlaps && before>=0 && after===before+1;
     return {...g,before:matched?timedWords.slice(Math.max(0,before-2),before+1).map(w=>w.word).join(' '):null,
       after:matched?timedWords.slice(after,after+3).map(w=>w.word).join(' '):null,
-      afterIndex:matched?after:null};
+      afterIndex:matched?after:null,contextReason:matched?null:alignmentReason||(overlaps?'overlap':'outside_words')};
   });
   const candidates=transcript.trim()?findCandidates(transcript):[];
-  return {wordCount:count,words:timedWords,aligned,span,
+  return {wordCount:count,words:timedWords,aligned,alignmentReason,span,
     rateBasis:aligned?'first to last timed word':'first to last detected audio activity',
     wps:count && span?rounded(count/span):null,wpm:count && span?Math.round(count*60/span):null,
     pauses,pauseCount:analysis.usable?pauses.length:null,totalPause:analysis.usable?rounded(totalPause):null,

@@ -24,6 +24,8 @@ Coaching sends the aggregate summary and goal, not full audio/transcript. OpenRo
 
 ## Measurement definitions
 
+- Live microphone display: Web Audio reads the current microphone stream locally. The bar and recent signal history reflect measured RMS input level. Sound/quiet uses an energy threshold with a short release delay, not a speech classifier; background noise can trigger it. Very loud samples produce a warning. Reduced-motion preference removes scrolling history. Stopping/error/unload disconnects the monitor and closes its audio context.
+- Missing word context now explains the cause: disconnected transcription, consent off, pending/failed request, edited transcript, missing/invalid timestamps, or an ambiguous pause-to-word boundary.
 - Quiet gaps: internal intervals of at least 0.3 s below an audio-energy threshold, excluding leading/trailing quiet. This is an estimate, not VAD-confirmed silence or stuttering detection.
 - Pace: transcript word count / span from first to last recognized word, including pauses. Missing or invalid timestamps fall back to the detected audio-activity span, labeled in the UI. WPS uses seconds; WPM uses minutes. Word segmentation uses `Intl.Segmenter`; mixed-language comparisons need caution.
 - Word context: valid, ordered provider word times are matched to quiet intervals. Missing, partial, contradictory, overlapping, or edited alignments lose their word links. Timing estimates are not forced alignment or exact speech boundaries.
@@ -43,10 +45,11 @@ See `PROJECT_RULES.md` and `LAUNCH_CHECKLIST.md`. A working preview is not a pub
 
 ## Verification record
 
-- 24 Node tests pass, including timing/context validation, WPS/WPM formulas, automatic sequencing, language selection, consent enforcement, sanitized provider errors, and bounded coaching retries.
+- 28 Node tests pass, including live meter levels, quiet detection, audio-resource cleanup, context explanations, timing validation, WPS/WPM formulas, automatic sequencing, language selection, consent enforcement, and provider failures.
 - 6 Python dataset-validation tests pass. The training dependencies and GPU training have not been exercised.
 - Build and deployed homepage/status smoke checks pass. Neither live inference nor live transcription has been tested without credentials.
 - Desktop and 390 px mobile layouts inspected; reading/topic selection, custom topics, Hindi/Hinglish passages, and pause-result layout checked without horizontal overflow.
 - A clearly labeled development-only browser harness (`node tests/browser-server.mjs`, port 4174) verifies start/finish → automatic results, playback seeking, transcript correction, consent opt-out, and provider-failure recovery with synthetic audio and mocked responses. It is not served by the application or deployed as a function.
+- Generated Web Audio streams also verify the live analyser: `?signal=loud&disconnected=1` shows active input; `?signal=quiet&disconnected=1` shows zero input; no `signal` parameter alternates sound and silence. No real microphone is opened by this harness.
 - Real microphone/audio/provider accuracy remains unverified without credentials and a real-speech benchmark. Browser file upload is blocked by extension file-access permission, and the download verification tool timed out; those acceptance checks remain open.
 - Source is maintained in the private `SakshamRupakheti/keasy` GitHub repository. Vercel source deployment is manual; automatic Git deployments are not connected.
