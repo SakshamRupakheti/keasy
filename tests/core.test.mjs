@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeSamples,countWords,findCandidates} from '../public/metrics.js';
+import {validateSession,validFeedback} from '../lib/validation.mjs';
+import {protect} from '../lib/http.mjs';
+const session=()=>({mode:'public_speaking',feedback_language:'English',user_goal:'Explain my idea',metrics:{average_pause_s:.9,max_pause_s:2,speech_rate_wpm:120,fillers:{status:'unreviewed_candidates',count:2},repeats:{status:'unknown',count:null}}});
+test('silence produces unknown measurements instead of zero-valued success',()=>{const result=analyzeSamples(new Float32Array(16000),16000);assert.equal(result.usable,false);assert.equal(result.average,null);assert.equal(result.span,null);});
+test('quiet intervals exclude leading and trailing silence',()=>{const samples=new Float32Array(5000);samples.fill(.2,1000,2000);samples.fill(.2,3000,4000);const result=analyzeSamples(samples,1000);assert.equal(result.gaps.length,1);assert.equal(result.average,1);assert.equal(result.span,3);});
+test('continuous activity has no invented pause',()=>{const result=analyzeSamples(new Float32Array(1000).fill(.2),1000);assert.equal(result.average,null);assert.equal(result.maximum,null);});
+test('mixed script word counting and context-sensitive candidate restriction',()=>{assert.equal(countWords('Hello मेरा project'),3);assert.equal(findCandidates('matlab toh like so').length,0);assert.equal(findCandidates('um I I').length,2);});
+test('negative, contradictory, and nonfinite values are rejected',()=>{for(const v of [-1,Infinity,'0.9']){const s=session();s.metrics.average_pause_s=v;assert.throws(()=>validateSession(s));}const s=session();s.metrics.max_pause_s=.1;assert.throws(()=>validateSession(s));});
+test('client supplied quality and targets cannot override server interpretation',()=>{const s=session();s.quality={status:'usable'};s.personal_target={min:0};const clean=validateSession(s);assert.equal(clean.quality.status,'uncertain');assert.equal(clean.personal_target,null);});
+test('feedback checks preserve decimal numbers and reject invented metrics',()=>{const good='You made time for practice. Your average quiet gap was 0.9 s. Replay one gap and decide whether it helped your message.';assert.equal(validFeedback(good,session()),true);assert.equal(validFeedback(good.replace('0.9','0.6'),session()),false);assert.equal(validFeedback('Great job.',session()),false);});
+test('cloud endpoints reject disabled and cross-site calls',()=>{const prior=process.env.CLOUD_ENABLED;process.env.CLOUD_ENABLED='false';assert.throws(()=>protect({method:'POST',headers:{}}),/not connected/);assert.throws(()=>protect({method:'POST',headers:{origin:'https://bad.example',host:'keasy.test'}}),/origin/);if(prior===undefined)delete process.env.CLOUD_ENABLED;else process.env.CLOUD_ENABLED=prior;});
