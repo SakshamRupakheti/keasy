@@ -18,7 +18,7 @@ Open http://127.0.0.1:4173. Record up to two minutes or upload an audio file und
 
 The server supports Groq Whisper transcription and OpenRouter-hosted Llama coaching. Credentials belong in ignored `.env.local` for local work or Vercel environment variables, never in browser code or Git. See `.env.example` for names. Keep `CLOUD_ENABLED=false` until provider accounts, access controls, and usage limits are configured. The UI truthfully shows disconnected services and preserves local tools.
 
-The public preview is safe to inspect without cloud keys. Before enabling cloud calls on a shared deployment, protect access and configure durable per-user rate limiting and provider spending controls. Origin checks are a browser defense, not authentication. The current implementation intentionally does not pretend that per-process rate limiting would protect a serverless deployment.
+The development deployment is access protected and has cloud services disabled. Before enabling cloud calls on a shared deployment, protect access and configure durable per-user rate limiting and provider spending controls. Origin checks are a browser defense, not authentication. The current implementation intentionally does not pretend that per-process rate limiting would protect a serverless deployment.
 
 Coaching sends the aggregate summary and goal, not full audio/transcript. OpenRouter routing requests no provider data collection and no fallback routing. This can reduce provider availability. Request failures stay visible. Model format and number checks do not establish clinical or semantic correctness.
 
@@ -38,3 +38,12 @@ Coaching sends the aggregate summary and goal, not full audio/transcript. OpenRo
 Vercel preview: Framework Other, Node 24, build `npm run build`, output `public`. Functions live under `api/`. Deploy a preview, not production. Check `/api/status` and cloud-disabled behavior after deployment. The API upload budget remains below Vercel's 4.5 MB request limit by limiting audio to 3 MB before base64 encoding.
 
 See `PROJECT_RULES.md` and `LAUNCH_CHECKLIST.md`. A working preview is not a public launch. Training has not run and the model is not fine-tuned.
+
+## Verification record
+
+- 13 Node tests pass, including mocked provider calls, consent enforcement, sanitized provider errors, and bounded retries for invalid feedback.
+- 6 Python dataset-validation tests pass. The training dependencies and GPU training have not been exercised.
+- Build and deployed homepage/status smoke checks pass. Neither live inference nor live transcription has been tested without credentials.
+- Desktop and 390 px mobile layouts inspected; mode, language, practice prompts, help dialog, Escape dismissal, and focus restoration checked. Accessible section labels resolve.
+- Browser file-upload automation is blocked by the extension's file-access permission. Recording, upload, playback, review, and export still require a complete real-audio browser acceptance test.
+- Source is maintained in the private `SakshamRupakheti/keasy` GitHub repository. Vercel source deployment is manual; automatic Git deployments are not connected.
