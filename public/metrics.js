@@ -1,4 +1,5 @@
 import {boundaryLetter} from './letters.js';
+import {inspectWordTimings} from './timing.js';
 // Quiet intervals are an energy-based estimate, never a speech-block detector.
 export const MIN_GAP = 0.3;
 export function analyzeSamples(samples, sampleRate) {
@@ -17,13 +18,15 @@ export function analyzeSamples(samples, sampleRate) {
   const high=sorted[Math.floor((sorted.length-1)*0.95)];
   const threshold=Math.max(0.002,Math.min(high*0.25,Math.max(high*0.08,floor*2.5)));
   const uncertainFloor=floor>high*0.45;
-  const active=frames.map(v=>v>threshold);
+  const active=frames.map(v=>v>threshold),originalActivity=[...active];
   // Ignore isolated activity under 60 ms when estimating quiet intervals.
   // These intervals can include brief clicks and are not guaranteed silence.
   for(let start=0;start<active.length;){
     if(!active[start]){start++;continue;}
     let end=start+1;while(end<active.length&&active[end])end++;
-    if((end-start)*hop/sampleRate<0.06)active.fill(false,start,end);
+    const isolation=Math.ceil(0.15*sampleRate/hop);
+    const isolated=!originalActivity.slice(Math.max(0,start-isolation),start).some(Boolean)&&!originalActivity.slice(end,end+isolation).some(Boolean);
+    if((end-start)*hop/sampleRate<0.06&&isolated)active.fill(false,start,end);
     start=end;
   }
   if(uncertainFloor&&high<0.025)active.fill(false);
@@ -36,7 +39,7 @@ export function analyzeSamples(samples, sampleRate) {
     const to = Math.max(from + 1, Math.floor((i + 1) * frames.length / peakCount));
     return Math.max(...frames.slice(from, to));
   });
-  const detection={frameSeconds:hop/sampleRate,minimumPause:MIN_GAP,threshold,noiseFloor:floor,uncertainFloor,method:'robust-energy-v2'};
+  const detection={frameSeconds:hop/sampleRate,minimumPause:MIN_GAP,threshold,noiseFloor:floor,uncertainFloor,method:'robust-energy-v3'};
   if (first < 0) return {duration, span: null, gaps: [], average: null, maximum: null, peaks, usable: false,detection};
   const gaps = [];
   let quietStart = null;
@@ -69,45 +72,41 @@ export const rounded = value => value === null ? null : Math.round(value * 100) 
 
 // Keep provider timestamps as estimates. Never invent timing for missing words.
 export function validateWordTimings(words, duration) {
-  if (!Array.isArray(words) || !words.length || !Number.isFinite(duration)) return [];
-  let previousEnd=0;
-  for (const word of words) {
-    if (typeof word.word !== 'string' || !word.word.trim() || !Number.isFinite(word.start) ||
-        !Number.isFinite(word.end) || word.start < 0 || word.end <= word.start ||
-        word.end > duration + 0.05 || word.start < previousEnd - 0.05) return [];
-    previousEnd=word.end;
-  }
-  return words.map(w=>({word:w.word.trim(),start:w.start,end:Math.min(duration,w.end)}));
+  const checked=inspectWordTimings(words,duration);
+  return checked.validCount===checked.words.length?checked.words.map(({word,start,end})=>({word,start,end})):[];
 }
 
 export function buildReport(analysis, transcript='', rawWords=[],minimumPause=MIN_GAP) {
   if(![0.3,0.5,1].includes(minimumPause))throw new Error('Unsupported pause threshold.');
-  const words=validateWordTimings(rawWords,analysis.duration);
+  const timing=inspectWordTimings(rawWords,analysis.duration),words=timing.words;
   const count=transcript.trim() ? countWords(transcript) : null;
   const tokens=text=>[...new Intl.Segmenter('hi',{granularity:'word'}).segment(text.normalize('NFC'))].filter(s=>s.isWordLike).map(s=>s.segment.toLocaleLowerCase()).join('|');
   // Partial provider alignments cannot label the full transcript or define its pace.
-  const aligned=Boolean(words.length && count && tokens(words.map(w=>w.word).join(' '))===tokens(transcript));
-  const alignmentReason=aligned?null:!count?'no_transcript':!Array.isArray(rawWords)||!rawWords.length?'missing_timings':!words.length?'invalid_timings':'transcript_mismatch';
-  const timedWords=aligned ? words : [];
-  const span=analysis.usable ? (aligned ? words.at(-1).end-words[0].start : analysis.span) : null;
+  const textAligned=Boolean(words.length && count && tokens(words.map(w=>w.word).join(' '))===tokens(transcript));
+  const aligned=textAligned&&timing.validCount===words.length;
+  const alignmentReason=aligned?null:!count?'no_transcript':!words.length?'missing_timings':!textAligned?'transcript_mismatch':timing.validCount?'partial_timings':'invalid_timings';
+  const timedWords=textAligned?words:[];
+  const timedSpan=textAligned&&words[0]?.timingValid&&words.at(-1)?.timingValid&&words.at(-1).end>words[0].start;
+  const span=analysis.usable ? (timedSpan ? words.at(-1).end-words[0].start : analysis.span) : null;
   const gaps=analysis.gaps.filter(g=>g.duration+1e-9>=minimumPause);
   const totalPause=gaps.reduce((sum,g)=>sum+g.duration,0);
   const pauses=gaps.map(g=>{
-    const overlaps=timedWords.some(w=>w.start < g.end-0.08 && w.end > g.start+0.08);
-    const before=timedWords.findLastIndex(w=>w.end <= g.start+0.08);
-    const after=timedWords.findIndex(w=>w.start >= g.end-0.08);
+    const overlaps=timedWords.some(w=>w.timingValid&&w.start < g.end-0.08 && w.end > g.start+0.08);
+    const before=timedWords.findLastIndex(w=>w.timingValid&&w.end <= g.start+0.08);
+    const after=timedWords.findIndex(w=>w.timingValid&&w.start >= g.end-0.08);
     const matched=!overlaps && before>=0 && after===before+1;
     return {...g,before:matched?timedWords.slice(Math.max(0,before-2),before+1).map(w=>w.word).join(' '):null,
       after:matched?timedWords.slice(after,after+3).map(w=>w.word).join(' '):null,
       beforeWord:matched?timedWords[before].word:null,afterWord:matched?timedWords[after].word:null,
       boundarySpelling:matched?{before:boundaryLetter(timedWords[before].word,'end'),after:boundaryLetter(timedWords[after].word,'start'),basis:'written characters, not identified speech sounds'}:null,
       wordGap:matched?{start:timedWords[before].end,end:timedWords[after].start,duration:timedWords[after].start-timedWords[before].end}:null,
-      overlappingWords:overlaps?timedWords.filter(w=>w.start<g.end-0.08&&w.end>g.start+0.08).map(w=>w.word):[],
+      overlappingWords:overlaps?timedWords.filter(w=>w.timingValid&&w.start<g.end-0.08&&w.end>g.start+0.08).map(w=>w.word):[],
       afterIndex:matched?after:null,contextReason:matched?null:alignmentReason||(overlaps?'overlap':'outside_words')};
   });
   const candidates=transcript.trim()?findCandidates(transcript):[];
-  return {wordCount:count,words:timedWords,aligned,alignmentReason,span,minimumPause,detection:analysis.detection,
-    rateBasis:aligned?'first to last timed word':'first to last detected audio activity',
+  return {wordCount:count,words:timedWords,aligned,textAligned,alignmentReason,span,activitySpan:analysis.span,minimumPause,detection:analysis.detection,
+    timingDiagnostics:{total:words.length,usable:textAligned?timing.validCount:0,issues:timing.issues,textMatches:textAligned},
+    rateBasis:timedSpan?'first to last timed word':'first to last detected audio activity',
     wps:count && span?rounded(count/span):null,wpm:count && span?Math.round(count*60/span):null,
     pauses,pauseCount:analysis.usable?pauses.length:null,totalPause:analysis.usable?rounded(totalPause):null,
     average:gaps.length?rounded(totalPause/gaps.length):null,maximum:gaps.length?rounded(Math.max(...gaps.map(g=>g.duration))):null,

@@ -37,5 +37,5 @@ test('context explanations distinguish connection, consent, failures, edits, and
   assert.match(contextExplanation('no_transcript','failed'),/Retry/);
   assert.match(contextExplanation('missing_timings','edited'),/Transcript edited/);
   assert.match(contextExplanation('overlap','ready'),/overlaps/);
-  assert.match(contextExplanation('invalid_timings','ready'),/inconsistent/);
+  assert.match(contextExplanation('invalid_timings','ready'),/none of its word timings/);
 });

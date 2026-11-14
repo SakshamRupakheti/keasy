@@ -28,7 +28,9 @@ window.fetch=async(url,options)=>{
   if(url==='/api/transcribe'){
     if(new URLSearchParams(location.search).has('fail'))return Response.json({error:'Synthetic provider limit reached.'},{status:429});
     const hindi=JSON.parse(options.body).language==='Hindi';
-    return Response.json(hindi?{text:'मैं आज आया हूँ',words:[{word:'मैं',start:1,end:1.5},{word:'आज',start:1.5,end:2},{word:'आया',start:3,end:3.5},{word:'हूँ',start:3.5,end:4}]}:{text:'Hello world my friend',words:[{word:'Hello',start:1,end:1.5},{word:'world',start:1.5,end:2},{word:'my',start:3,end:3.5},{word:'friend',start:3.5,end:4}]});
+    const result=hindi?{text:'मैं आज आया हूँ',words:[{word:'मैं',start:1,end:1.5},{word:'आज',start:1.5,end:2},{word:'आया',start:3,end:3.5},{word:'हूँ',start:3.5,end:4}]}:{text:'Hello world my friend',words:[{word:'Hello',start:1,end:1.5},{word:'world',start:1.5,end:2},{word:'my',start:3,end:3.5},{word:'friend',start:3.5,end:4}]};
+    if(new URLSearchParams(location.search).get('timing')==='partial')result.words[0].end=result.words[0].start;
+    return Response.json(result);
   }
   if(url==='/api/coach')return Response.json({feedback:'You made time for practice. Your average quiet pause was 1 s. Replay it and notice where your idea continued.'});
   return realFetch(url,options);

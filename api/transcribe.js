@@ -21,7 +21,7 @@ export default async function handler(req,res) {
     if (body.language === 'Hindi') form.set('language','hi');
     const result = await providerJson('https://api.groq.com/openai/v1/audio/transcriptions', {method:'POST',headers:{Authorization:`Bearer ${process.env.GROQ_API_KEY}`},body:form});
     if (typeof result.text !== 'string' || result.text.length > 12000) throw new HttpError(502,'The transcription response could not be read. Please retry.');
-    const words=Array.isArray(result.words) && result.words.length <= 3000 ? result.words.map(w=>({word:w.word,start:w.start,end:w.end})) : [];
+    const words=Array.isArray(result.words) && result.words.length <= 3000 ? result.words.map(w=>({word:w?.word,start:w?.start,end:w?.end})) : [];
     send(res,200,{text:result.text,words});
   } catch(error) {errorResponse(res,error);}
 }
