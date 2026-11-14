@@ -10,7 +10,7 @@ export function inspectWordTimings(rawWords, duration) {
     else if(end===start)timingIssue='zero_duration';
     else if(end<start)timingIssue='reversed_time';
     else if(start<0||start>=duration||end>duration+0.05)timingIssue='outside_audio';
-    return {word,start:timingIssue?null:start,end:timingIssue?null:Math.min(duration,end),timingIssue,clippedToAudio:!timingIssue&&end>duration};
+    return {word,start:timingIssue?null:start,end:timingIssue?null:Math.min(duration,end),timingIssue,clippedToAudio:!timingIssue&&end>duration,timingUnit:raw?.timingUnit||'word',sourcePieces:raw?.sourcePieces||1};
   });
   // Check candidates before marking conflicts so one bad pair does not suppress
   // checks on the next pair. Keep both conflicting words visible but untimed.

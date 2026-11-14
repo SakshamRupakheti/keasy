@@ -1,5 +1,6 @@
 import {readFile, readdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
+import './assets.mjs';
 for (const folder of ['public','api','lib']) {
   for (const name of await readdir(folder)) if (/\.(mjs|js)$/.test(name)) execFileSync(process.execPath,['--check',`${folder}/${name}`]);
 }

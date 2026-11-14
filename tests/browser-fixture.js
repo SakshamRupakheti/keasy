@@ -1,4 +1,10 @@
 // Only injected by browser-server.mjs. Data are explicitly synthetic, not speech.
+const realVAD=new URLSearchParams(location.search).has('realvad'),NativeWorker=window.Worker;
+window.Worker=class{
+  constructor(url,options){if(realVAD||!String(url).endsWith('/speech-worker.js'))return new NativeWorker(url,options);}
+  postMessage(){queueMicrotask(()=>this.onmessage?.({data:{intervals:[{start:1,end:2},{start:3,end:4}]}}));}
+  terminate(){}
+};
 function fixtureWav(){
   const rate=16000,length=rate*5,buffer=new ArrayBuffer(44+length*2),view=new DataView(buffer);
   const text=(at,s)=>[...s].forEach((c,i)=>view.setUint8(at+i,c.charCodeAt(0)));
@@ -20,12 +26,13 @@ window.MediaRecorder=class extends EventTarget{
   static isTypeSupported(){return true;}
   constructor(){super();this.state='inactive';this.mimeType='audio/wav';}
   start(){this.state='recording';}
-  stop(){this.state='inactive';const event=new Event('dataavailable');Object.defineProperty(event,'data',{value:fixtureWav()});this.dispatchEvent(event);this.dispatchEvent(new Event('stop'));}
+  async stop(){this.state='inactive';const blob=realVAD?await(await fetch('/__speech.wav')).blob():fixtureWav();const event=new Event('dataavailable');Object.defineProperty(event,'data',{value:blob});this.dispatchEvent(event);this.dispatchEvent(new Event('stop'));}
 };
 const realFetch=window.fetch.bind(window);
 window.fetch=async(url,options)=>{
   if(url==='/api/status'){const connected=!new URLSearchParams(location.search).has('disconnected');return Response.json({transcription:connected,coaching:connected});}
   if(url==='/api/transcribe'){
+    if(realVAD)return realFetch('/__transcript.json');
     if(new URLSearchParams(location.search).has('fail'))return Response.json({error:'Synthetic provider limit reached.'},{status:429});
     const hindi=JSON.parse(options.body).language==='Hindi';
     const result=hindi?{text:'मैं आज आया हूँ',words:[{word:'मैं',start:1,end:1.5},{word:'आज',start:1.5,end:2},{word:'आया',start:3,end:3.5},{word:'हूँ',start:3.5,end:4}]}:{text:'Hello world my friend',words:[{word:'Hello',start:1,end:1.5},{word:'world',start:1.5,end:2},{word:'my',start:3,end:3.5},{word:'friend',start:3.5,end:4}]};

@@ -4,9 +4,10 @@ A focused speaking-practice workspace for English, Hindi, and Hinglish. Public-s
 
 ## Run locally
 
-Requires Node.js 24. There are no application package dependencies.
+Requires Node.js 24. Pinned ONNX Runtime Web and Silero VAD assets support local speech detection.
 
 ```sh
+npm ci
 npm run dev
 npm test
 npm run build
@@ -26,9 +27,10 @@ Coaching sends the aggregate summary and goal, not full audio/transcript. OpenRo
 
 - Live microphone display: Web Audio reads the current microphone stream locally. The bar and recent signal history reflect measured RMS input level. Sound/quiet uses an energy threshold with a short release delay, not a speech classifier; background noise can trigger it. Very loud samples produce a warning. Reduced-motion preference removes scrolling history. Stopping/error/unload disconnects the monitor and closes its audio context.
 - Missing word context now explains the cause: disconnected transcription, consent off, pending/failed request, edited transcript, missing/invalid timestamps, or an ambiguous pause-to-word boundary.
-- Quiet gaps: internal low-energy intervals, excluding leading/trailing quiet. A robust percentile-based threshold reduces sensitivity to isolated loud clicks; active islands shorter than 60 ms are ignored only with at least 150 ms of quiet on each side. Users can count gaps of at least 0.3, 0.5, or 1.0 seconds. The 10 ms analysis frames describe resolution, not demonstrated accuracy. Quiet voices and sustained noise can still confuse this energy estimate; it is not VAD-confirmed silence or stuttering detection.
+- Pauses: gaps between speech segments detected by Silero v6 in a dedicated browser worker. Audio is resampled to mono 16 kHz; 512-sample frames give 32 ms resolution, not guaranteed accuracy. Probability hysteresis uses 0.5/0.35 thresholds; 100 ms of non-speech confirms a boundary backdated to the first non-speech frame, with no padding. Speech islands shorter than 96 ms are excluded. Leading/trailing silence is excluded. The user selects a 0.3, 0.5, or 1.0 second minimum pause. Breaths, music, unclear speech, and noise can still cause errors.
+- If the model fails or times out, a clearly labeled volume-only fallback uses 10 ms RMS frames and a robust percentile threshold. This is less reliable for quiet voices or continuous noise; it never silently claims speech detection.
 - Pace: transcript word count / span from first to last recognized word, including pauses. Missing or invalid timestamps fall back to the detected audio-activity span, labeled in the UI. WPS uses seconds; WPM uses minutes. Word segmentation uses `Intl.Segmenter`; mixed-language comparisons need caution.
-- Word context: valid, ordered provider word times are matched to quiet intervals. Each timestamp is checked separately. Invalid timings leave the word visible but untimed; valid word pairs elsewhere retain their links. No pause link skips over an untimed word. Edited or text-mismatched transcripts lose their links. Timing estimates are not forced alignment or exact speech boundaries.
+- Word context: valid, ordered provider word times are matched to detected pauses. Each timestamp is checked separately. Invalid timings leave the word visible but untimed; valid word pairs elsewhere retain their links. No pause link skips over an untimed word. Hindi provider fragments are joined only when their text and times agree. Partial transcripts retain uniquely matched words; missing or ambiguous repeated words stay untimed. Manual transcript edits clear original timings. A unique adjacent word pair within 0.25 seconds of both pause boundaries may be shown as approximate; larger disagreements show nearby text without inventing a boundary. Timing estimates are not forced alignment or exact speech boundaries.
 - Pause details show audio start/end/duration, adjacent words, and a separately labeled provider word-timestamp gap. If an audio interval overlaps a timestamped word, that overlap does not establish a pause inside a particular speech sound.
 - Boundary letters describe spelling only: English vowel/consonant letters and Hindi independent vowels, consonants, matras, halant, and nasal/visarga marks. They do not identify spoken phonemes. Sound-level alignment is not implemented. Hindi includes translated practice controls, measurement labels, pause definitions, context explanations, and spelling details; the entire site is not yet translated.
 - Candidates: conservative hesitation tokens and adjacent repeated words. `like`, `matlab`, and `toh` are not automatically tagged. Automatic recognition can omit disfluencies, so counts remain unreviewed candidates.
@@ -39,7 +41,7 @@ Session-note exports include the original provider word timings and per-word val
 
 ## Architecture
 
-`public/`: accessible vanilla HTML/CSS/JS and browser audio processing. `api/`: small Node handlers shared by local server and Vercel. `lib/`: request and output validation. `prompts/master.txt`: versioned master prompt. `training/`: cloud-only dataset validation and QLoRA starter. No large model runs locally.
+`public/`: accessible vanilla HTML/CSS/JS and browser audio processing. `api/`: small Node handlers shared by local server and Vercel. `lib/`: request and output validation. `prompts/master.txt`: versioned master prompt. `training/`: cloud-only dataset validation and QLoRA starter. No large transcription or language model runs locally. The speech detector downloads about 14 MB of same-origin model/runtime assets, uses one CPU worker, and releases it after each take. It does not use the GPU. `scripts/assets.mjs` copies pinned package assets at build time; licenses are in `licenses/` and served beside the assets.
 
 ## Deployment
 
@@ -49,11 +51,17 @@ See `PROJECT_RULES.md` and `LAUNCH_CHECKLIST.md`. A working preview is not a pub
 
 ## Verification record
 
-- 41 Node tests pass, including quiet input with isolated clicks, steady low-level noise, consistent pause-cutoff calculations, Hindi word boundaries, spelling labels, live meter levels, audio-resource cleanup, timing validation, WPS/WPM formulas, automatic sequencing, consent enforcement, and provider failures. Synthetic regression tests are not a real-speech accuracy benchmark.
+- 52 Node tests pass, including quiet input with isolated clicks, steady low-level noise, consistent pause-cutoff calculations, Hindi word boundaries, spelling labels, live meter levels, audio-resource cleanup, timing validation, WPS/WPM formulas, automatic sequencing, consent enforcement, and provider failures. Synthetic regression tests are not a real-speech accuracy benchmark.
 - 6 Python dataset-validation tests pass. The training dependencies and GPU training have not been exercised.
-- Build and deployed homepage/status smoke checks pass. A live Groq transcription smoke test passed using a computer-generated English recording: 13 recognized words with timestamps, complete transcript alignment, and a measured 2.16 s audio gap matched between “test.” and “After”. This confirms the connection and matching path, not real-speaker accuracy. Live Llama coaching remains untested.
+- Build and deployed homepage/status smoke checks pass. A live Groq transcription smoke test passed using a computer-generated English recording: 13 recognized words with timestamps, complete transcript alignment, and a volume-estimated gap matched between “test.” and “After”. This confirms the connection and matching path, not real-speaker accuracy. Live Llama coaching remains untested.
 - Desktop and 390 px mobile layouts inspected; reading/topic selection, custom topics, Hindi/Hinglish passages, and pause-result layout checked without horizontal overflow.
 - A clearly labeled development-only browser harness (`node tests/browser-server.mjs`, port 4174) verifies start/finish → automatic results, playback seeking, transcript correction, consent opt-out, and provider-failure recovery with synthetic audio and mocked responses. It is not served by the application or deployed as a function.
 - Generated Web Audio streams also verify the live analyser: `?signal=loud&disconnected=1` shows active input; `?signal=quiet&disconnected=1` shows zero input; no `signal` parameter alternates sound and silence. No real microphone is opened by this harness.
-- Real-speaker accuracy and live Hindi/Hinglish transcription remain unverified pending a real-speech benchmark. Browser file upload was blocked by extension file-access permission, and the download verification tool timed out; those acceptance checks remain open.
+- Real WASM speech detection was checked on generated English speech and the public human-voice `jfk.flac` fixture from OpenAI Whisper. At 12% amplitude the human sample retained all three qualifying pauses, with boundary changes of at most 32 ms; deterministic noise and digital silence produced no speech segments. This is a robustness check, not a manually annotated accuracy benchmark. Live Hindi/Hinglish transcription and broader speaker accuracy remain unverified. Browser file upload was blocked by extension file-access permission, and the download verification tool timed out; those acceptance checks remain open.
 - Source is maintained in the private `SakshamRupakheti/keasy` GitHub repository. Vercel source deployment is manual; automatic Git deployments are not connected.
+
+## Reproduce speech-detector checks
+
+Run `npm run build`, then `node tests/browser-server.mjs` and open `http://127.0.0.1:4174/__vad-check`. The harness uses the actual browser WASM model. Its fixtures are deliberately kept out of Git: place the public [Whisper JFK fixture](https://raw.githubusercontent.com/openai/whisper/main/tests/jfk.flac) at `data/benchmarks/jfk.flac`, then choose Public speech. The generated-speech option expects `data/transcription-smoke/english.wav`. The full-app `?realvad=1` harness also expects the saved transcription response at `data/transcription-smoke/result.json`; cloud calls remain explicitly mocked there. Default harness mode needs no fixture files and mocks the detector as well.
+
+The detector follows [Silero segmentation](https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/utils_vad.py), using the v6 model distributed with [vad-web](https://docs.vad.ricky0123.com/user-guide/models/). Session notes export speech segments, detector settings, original word timings, and validation diagnostics. Save recording exports the current take without sending it anywhere.

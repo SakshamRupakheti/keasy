@@ -1,5 +1,6 @@
 import {boundaryLetter} from './letters.js';
 import {inspectWordTimings} from './timing.js';
+import {reconcileWordChunks} from './word-chunks.js';
 // Quiet intervals are an energy-based estimate, never a speech-block detector.
 export const MIN_GAP = 0.3;
 export function analyzeSamples(samples, sampleRate) {
@@ -78,10 +79,11 @@ export function validateWordTimings(words, duration) {
 
 export function buildReport(analysis, transcript='', rawWords=[],minimumPause=MIN_GAP) {
   if(![0.3,0.5,1].includes(minimumPause))throw new Error('Unsupported pause threshold.');
-  const timing=inspectWordTimings(rawWords,analysis.duration),words=timing.words;
+  const reconciled=reconcileWordChunks(rawWords,transcript);
+  const timing=inspectWordTimings(reconciled,analysis.duration),words=timing.words;
   const count=transcript.trim() ? countWords(transcript) : null;
   const tokens=text=>[...new Intl.Segmenter('hi',{granularity:'word'}).segment(text.normalize('NFC'))].filter(s=>s.isWordLike).map(s=>s.segment.toLocaleLowerCase()).join('|');
-  // Partial provider alignments cannot label the full transcript or define its pace.
+  // Match the full text while retaining unavailable timings as explicit gaps.
   const textAligned=Boolean(words.length && count && tokens(words.map(w=>w.word).join(' '))===tokens(transcript));
   const aligned=textAligned&&timing.validCount===words.length;
   const alignmentReason=aligned?null:!count?'no_transcript':!words.length?'missing_timings':!textAligned?'transcript_mismatch':timing.validCount?'partial_timings':'invalid_timings';
@@ -92,20 +94,32 @@ export function buildReport(analysis, transcript='', rawWords=[],minimumPause=MI
   const totalPause=gaps.reduce((sum,g)=>sum+g.duration,0);
   const pauses=gaps.map(g=>{
     const overlaps=timedWords.some(w=>w.timingValid&&w.start < g.end-0.08 && w.end > g.start+0.08);
-    const before=timedWords.findLastIndex(w=>w.timingValid&&w.end <= g.start+0.08);
-    const after=timedWords.findIndex(w=>w.timingValid&&w.start >= g.end-0.08);
-    const matched=!overlaps && before>=0 && after===before+1;
+    let before=timedWords.findLastIndex(w=>w.timingValid&&w.end <= g.start+0.08);
+    let after=timedWords.findIndex(w=>w.timingValid&&w.start >= g.end-0.08);
+    let matched=!overlaps && before>=0 && after===before+1,approximate=false;
+    if(!matched){
+      const candidates=[];
+      for(let i=0;i<timedWords.length-1;i++){
+        const left=timedWords[i],right=timedWords[i+1];
+        if(!left.timingValid||!right.timingValid||right.start<=left.end)continue;
+        const intersection=Math.max(0,Math.min(g.end,right.start)-Math.max(g.start,left.end));
+        if(Math.abs(left.end-g.start)<=0.25&&Math.abs(right.start-g.end)<=0.25&&intersection>=Math.min(g.duration,right.start-left.end)*0.5)candidates.push(i);
+      }
+      if(candidates.length===1){before=candidates[0];after=before+1;matched=true;approximate=true;}
+    }
+    const nearbyIndex=timedWords.findIndex(w=>w.timingValid&&w.end>=g.start&&w.start<=g.end+1);
+    const nearbyText=!matched&&nearbyIndex>=0?timedWords.slice(Math.max(0,nearbyIndex-2),nearbyIndex+3).map(w=>w.word).join(' '):null;
     return {...g,before:matched?timedWords.slice(Math.max(0,before-2),before+1).map(w=>w.word).join(' '):null,
       after:matched?timedWords.slice(after,after+3).map(w=>w.word).join(' '):null,
       beforeWord:matched?timedWords[before].word:null,afterWord:matched?timedWords[after].word:null,
       boundarySpelling:matched?{before:boundaryLetter(timedWords[before].word,'end'),after:boundaryLetter(timedWords[after].word,'start'),basis:'written characters, not identified speech sounds'}:null,
       wordGap:matched?{start:timedWords[before].end,end:timedWords[after].start,duration:timedWords[after].start-timedWords[before].end}:null,
       overlappingWords:overlaps?timedWords.filter(w=>w.timingValid&&w.start<g.end-0.08&&w.end>g.start+0.08).map(w=>w.word):[],
-      afterIndex:matched?after:null,contextReason:matched?null:alignmentReason||(overlaps?'overlap':'outside_words')};
+      approximate,nearbyText,afterIndex:matched?after:null,contextReason:matched?null:alignmentReason||(overlaps?'overlap':'outside_words')};
   });
   const candidates=transcript.trim()?findCandidates(transcript):[];
-  return {wordCount:count,words:timedWords,aligned,textAligned,alignmentReason,span,activitySpan:analysis.span,minimumPause,detection:analysis.detection,
-    timingDiagnostics:{total:words.length,usable:textAligned?timing.validCount:0,issues:timing.issues,textMatches:textAligned},
+  return {wordCount:count,words:timedWords,aligned,textAligned,alignmentReason,span,activitySpan:analysis.span,minimumPause,detection:analysis.detection,speechSegments:analysis.speech||null,
+    timingDiagnostics:{total:words.length,usable:textAligned?timing.validCount:0,issues:timing.issues,textMatches:textAligned,sourceEntries:Array.isArray(rawWords)?rawWords.length:0,joinedWords:reconciled.filter(w=>w?.timingUnit==='joined_fragments').length},
     rateBasis:timedSpan?'first to last timed word':'first to last detected audio activity',
     wps:count && span?rounded(count/span):null,wpm:count && span?Math.round(count*60/span):null,
     pauses,pauseCount:analysis.usable?pauses.length:null,totalPause:analysis.usable?rounded(totalPause):null,

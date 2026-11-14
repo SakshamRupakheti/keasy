@@ -16,10 +16,11 @@ test('no transcript cannot produce words per second, fluency counts, or word con
   const report=buildReport(audio());assert.equal(report.wps,null);assert.equal(report.wordCount,null);
   assert.equal(report.fillers,null);assert.equal(report.repeats,null);assert.equal(report.pauses[0].before,null);
 });
-test('edited or partial transcript cannot retain stale word links',()=>{
-  for(const transcript of ['Hello world my colleague','Hello world']){
-    const report=buildReport(audio(),transcript,words);assert.equal(report.aligned,false);assert.deepEqual(report.words,[]);assert.equal(report.pauses[0].after,null);
-  }
+test('partial transcript mismatches retain only unambiguous word times',()=>{
+  const report=buildReport(audio(),'Hello world my colleague',words);
+  assert.equal(report.aligned,false);assert.equal(report.words.at(-1).word,'colleague');assert.equal(report.words.at(-1).timingValid,false);
+  assert.equal(report.pauses[0].afterWord,'my');
+  const edited=buildReport(audio(),'Hello world my colleague',[]);assert.deepEqual(edited.words,[]);assert.equal(edited.pauses[0].after,null);
 });
 test('invalid, overlapping, and out-of-recording timestamps are not silently repaired',()=>{
   for(const bad of [[{word:'a',start:-1,end:2}],[{word:'a',start:2,end:1}],[{word:'a',start:0,end:8}],[{word:'a',start:NaN,end:2}],[{word:'a',start:0,end:2},{word:'b',start:1,end:3}]])assert.deepEqual(validateWordTimings(bad,5),[]);
