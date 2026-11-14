@@ -18,7 +18,12 @@ function updateControls(){
   for(const control of document.querySelectorAll('.setup input,.setup select,.setup textarea,#duration,#new-prompt'))control.disabled=locked;
   $('cloud-consent').disabled=locked||!state.caps.transcription;
   $('transcript').disabled=locked;$('download').disabled=locked;
-  $('analyze').disabled=locked||!state.caps.transcription||!$('cloud-consent').checked;
+  $('analyze').disabled=locked||!state.caps.transcription||!state.blob;
+  const needsConsent=state.caps.transcription&&!$('cloud-consent').checked;
+  const analysisHi=state.take?.language==='Hindi';
+  $('analysis-consent-note').hidden=!needsConsent||$('analyze').hidden;
+  $('analysis-consent-copy').textContent=analysisHi?'अनुमति देने पर यह रिकॉर्डिंग प्रतिलेखन के लिए Groq को भेजी जाएगी। इस टैब में आगे की रिकॉर्डिंग का विश्लेषण भी अपने आप होगा। सुझाव जुड़े होने पर लक्ष्य और माप OpenRouter को भेजे जाते हैं। अभ्यास की सेटिंग में चेकबॉक्स से इसे बंद कर सकते हैं।':'Choosing “Allow & analyze this take” sends this recording to Groq for transcription and enables automatic cloud analysis for later takes in this tab. If coaching is connected, your goal and measurements go through OpenRouter. You can turn this off using the checkbox under Choose your practice.';
+  if(!$('analyze').hidden&&!locked)$('analyze').textContent=needsConsent?(analysisHi?'अनुमति दें और इस रिकॉर्डिंग का विश्लेषण करें':'Allow & analyze this take'):(analysisHi?'इस रिकॉर्डिंग का विश्लेषण करें':'Analyze this take');
   $('review').setAttribute('aria-busy',String(state.busy));
   $('pause-threshold').disabled=locked;
   $('record').querySelector('span').textContent=recording?languageText('Finish speaking','बोलना समाप्त करें'):languageText('Start speaking','बोलना शुरू करें');
@@ -163,7 +168,7 @@ async function automaticAnalysis(){
     notice(languageText('Your recording and quiet-pause estimates are ready.','आपकी रिकॉर्डिंग और शांत अंतराल के अनुमान तैयार हैं।'));return;
   }
   state.wordStatus='pending';renderResults();
-  $('analyze').hidden=true;invalidateFeedback();$('coaching-status').textContent='';
+  $('analyze').hidden=true;updateControls();invalidateFeedback();$('coaching-status').textContent='';
   try{
     const result=await runAutomaticAnalysis({
       onStage:stage=>{notice(stage==='transcribing'?'Recognizing your words and matching their times…':'Your measurements are ready. Preparing one next step…');$('record-state').textContent=stage==='transcribing'?'ANALYZING YOUR TAKE':'PREPARING COACHING';},
@@ -197,7 +202,7 @@ async function record(){
 }
 $('record').addEventListener('click',record);$('upload').addEventListener('click',()=>$('audio-file').click());
 $('audio-file').addEventListener('change',async event=>{const file=event.target.files[0];if(file)await processTake(file,takeSettings());event.target.value='';});
-$('analyze').addEventListener('click',async()=>{state.busy=true;updateControls();try{await automaticAnalysis();}finally{state.busy=false;updateControls();}});
+$('analyze').addEventListener('click',async()=>{if(state.busy||!state.blob||!state.caps.transcription)return;$('cloud-consent').checked=true;state.busy=true;updateControls();try{await automaticAnalysis();}finally{state.busy=false;updateControls();}});
 $('clear').addEventListener('click',()=>{clearTake();notice('Take cleared from this tab. Cloud-provider records and downloaded files are not affected.');});
 $('cloud-consent').addEventListener('change',updateControls);
 $('transcript').addEventListener('input',()=>{state.words=[];state.wordStatus='edited';invalidateFeedback();renderResults();$('transcription-status').textContent='Edited transcript. Word timing links were removed; pace now uses detected audio activity.';$('coaching-status').textContent='';$('analyze').hidden=!state.caps.transcription;$('analyze').textContent='Analyze original recording again';});

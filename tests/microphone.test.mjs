@@ -33,7 +33,7 @@ test('meter shutdown cancels animation, disconnects nodes, and closes context ex
 });
 test('context explanations distinguish connection, consent, failures, edits, and alignment',()=>{
   assert.match(contextExplanation('no_transcript','disconnected'),/not connected/);
-  assert.match(contextExplanation('no_transcript','consent'),/Allow cloud/);
+  assert.match(contextExplanation('no_transcript','consent'),/No need to record again/);
   assert.match(contextExplanation('no_transcript','failed'),/Retry/);
   assert.match(contextExplanation('missing_timings','edited'),/Transcript edited/);
   assert.match(contextExplanation('overlap','ready'),/overlaps/);
