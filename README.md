@@ -1,4 +1,23 @@
-# keasy
+# Keasy
+
+**A speaking-practice workspace and experimental speech intelligence research lab.**
+
+`English · Hindi · Hinglish` · `Local VAD` · `Research prototype`
+
+[Getting started](#run-locally) · [Architecture](#architecture) · [Verification](#verification-record) · [Research lab](docs/research/README.md)
+
+## Research lab
+
+Our current research question is whether a shared audio timeline, acoustic evidence and word alignment can reliably identify the linguistic context of pauses in disfluent speech.
+
+| Documentation | Explore |
+| --- | --- |
+| Research history and developer–AI communication | [Conversation log](docs/research/history.md) |
+| Proposed temporal fusion architecture | [Engineering design](docs/research/temporal-fusion.md) |
+| Baselines, metrics and validation | [Experimental protocol](docs/research/experiments.md) |
+| Papers and technical references | [Literature map](docs/research/literature.md) |
+
+The temporal fusion engine is a research proposal, not a verified accuracy improvement. Existing implementation details and historical evidence follow below.
 
 A focused speaking-practice workspace for English, Hindi, and Hinglish. Public-speaking and stuttering-support modes use the same evidence-bound coaching prompt with different goals.
 
