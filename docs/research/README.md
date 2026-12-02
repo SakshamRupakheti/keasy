@@ -30,3 +30,8 @@ Every material change should include the date, motivation, decision, alternative
 ## Current experiment
 
 The `experiment/ktfe-timeline-2026-12-02` branch extends the documentation from [PR #1](https://github.com/SakshamRupakheti/keasy/pull/1). Read the [implemented contract](temporal-fusion.md#implemented-prototype--2026-12-02) and [results](experiments.md#december-2-2026--bounded-prototype-results). Original proposals and communication remain below their historical headings. No main merge or deployment is part of this milestone.
+
+
+## Latest investigation: acoustic precision
+
+The [independent timestamp/PCM audit](experiments.md#december-2-2026--independent-acoustic-and-timestamp-audit) separates application bookkeeping, library alignment, speech detection and recognition error. Read the [four-way architecture comparison](temporal-fusion.md#december-2-2026--acoustic-precision-investigation-proposed-not-implemented) and [four primary sources](literature.md#four-source-acoustic-precision-review--december-2-2026). The proposed boundary experiment is awaiting developer approval; the application is unchanged.

@@ -75,3 +75,14 @@ The project concerns multilingual, disfluency-aware speaking practice. Earlier a
 **Codex observations and decisions:** the requested model export failed word-timestamp extraction; a compatible Base export consumed the permitted fallback. WebGPU returned corrupted multilingual output on an English fixture, while cached WASM recovered its 13 words. Automatic GPU preference was consequently disabled for normal use. The library's overlap merger collapsed repeated text in a minute-long fixture; the adapter was refined to preserve consecutive source windows and explicit offsets. Neither observation licenses guessing uncertain pause links or modifying Silero/KTFE thresholds.
 
 See the measured outcome and remaining limitations in [experiments](experiments.md). No fine-tuning, paid API inference, production deployment or Git history rewrite was performed.
+
+
+## December 2, 2026 — developer hypothesis: acoustic precision over reconstruction
+
+**Developer hypothesis, summarized from the current request:** Whisper may reconstruct readable language more aggressively than needed; keasy should prioritize spoken sounds, repetitions, fragments and their temporal boundaries. Investigate rather than assume Whisper is solely responsible. Compare CTC, phoneme alignment and CrisperWhisper; never label CTC blanks as silence.
+
+**Constraints:** $0, four primary research sources, no downloads, training, implementation, UI changes, new dependencies or agents. Archive findings, then await approval.
+
+**Codex findings:** saved-output replay reproduces 1/15 links without moving usable timestamps; twenty zero-duration intervals originate upstream of validation. An independent PCM exact-zero check separates approximately 42 ms VAD boundary shifts from a roughly 1.49 s early word onset. Installed library code flags a potential mel-frame/encoder-frame crop mismatch for short windows, not a proven explanation for the full-minute failure. Earlier attribution to overlap merging is qualified because it was not a controlled causal test.
+
+**Proposal, not implementation:** check units and annotate boundaries first; then compare existing Whisper text with independent phone-capable CTC alignment and a greedy-phone diagnostic, using reference and predicted transcripts separately. Preserve unknowns. The [experiment](experiments.md#smallest-proposed-boundary-experiment-approval-required) requires developer approval before any instrumentation, model download or alternative implementation. GitHub MCP verified the baseline; local commands performed only reads, saved-output calculations and 36 existing deterministic checks. Only research Markdown changes are committed.

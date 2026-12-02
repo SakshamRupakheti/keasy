@@ -139,3 +139,40 @@ A 60-second repeated-phrase test exposed destructive text deduplication in the l
 Word records continue through the unchanged normalization, validation and KTFE matcher. Silero thresholds and KTFE tolerances are unchanged. The short fixture demonstrates why recognition is not forced alignment: correctly recognized “After” starts too early in Whisper's estimate, so its pause association stays unresolved.
 
 WebGPU was tested and produced corrupted text with q8 on this setup. Normal operation therefore uses single-thread WASM until this exact model/backend passes parity. The harness retains explicit WebGPU diagnostics; execution errors allow one WASM retry using the same cached weights. Successful sessions are disposed; parent workers terminate on completion, error, cancellation or the five-minute timeout. The recording is retained for retry. Version 8 session exports identify the model, revision, backend, input clock, windows and measured processing time. JS heap size is reported only if exposed; it is not total GPU/WASM memory.
+
+
+## December 2, 2026 — acoustic precision investigation (proposed, not implemented)
+
+The developer's hypothesis is that readable-sentence reconstruction may discard the repetitions, incomplete words and timing needed by keasy. This is plausible, but the current 1/15 result does not isolate decoder behavior from timestamp extraction, VAD or rejection rules. The [independent audit](experiments.md#december-2-2026--independent-acoustic-and-timestamp-audit) narrows these causes without changing the application.
+
+### Measurements versus estimates
+
+| Operation in the current path | What it establishes |
+| --- | --- |
+| Decoded PCM sample values/count; sample index divided by sample rate | Measured digital amplitude and time relative to the recording. Browser processing/codec/resampling mean this is not calibrated acoustic pressure or an absolute microphone clock. |
+| Mono resampling, RMS and log-mel analysis | Deterministic signal transforms. Energy is measurable; a threshold declaring speech is an inference. |
+| Silero probabilities and 0.5/0.35 hysteresis | Learned speech classification plus policy: 32 ms frames, 100 ms end confirmation backdated to its first quiet frame, 96 ms minimum speech, 300 ms gap cutoff. A VAD gap is not proven silence, a breath, or a speech block. |
+| Whisper encoder and autoregressive decoder | Learned contextual representations and token predictions. The encoder grid is time-indexed, but its states incorporate context and are not labeled sounds. |
+| Selected decoder attention heads, normalization, median filtering and DTW | Estimated token alignment, then token-to-word grouping; not a physical word-boundary measurement. |
+| Window offsets, word validation and KTFE | Deterministic bookkeeping and acceptance rules over estimates. 250/80 ms tolerances are engineering choices; sample rounding cannot create acoustic certainty. WPM/WPS inherit transcript and span errors. |
+
+### Four approaches
+
+| Approach | Useful property | Constraint for keasy |
+| --- | --- | --- |
+| Current Whisper Base + attention DTW | Existing multilingual text and cached model; baseline costs already measured | Contextual decoding can normalize speech; attention/grouping can absorb pauses. |
+| wav2vec 2.0 with greedy CTC, no external LM | Time-indexed label probabilities; removes autoregressive text generation and optional beam/LM rescoring | The encoder is still contextual and supervised label inventories matter. Character checkpoints do not output phonemes. CTC peaks are not full sound durations. |
+| Phoneme recognition plus forced alignment | Separates acoustic label evidence from the supplied text; permits phone-boundary evaluation | Requires an appropriate pretrained phone inventory and pronunciation handling. Incorrect text can force incorrect paths; unmatched fragments must stay unresolved. |
+| CrisperWhisper | Modifies the tokenizer, attention-based timing and verbatim training | Not a Base inference flag or a training-free tokenizer swap. Its pause-duration heuristic is not an independent acoustic measurement. |
+
+The four primary sources and their specific contributions are in [literature](literature.md#four-source-acoustic-precision-review--december-2-2026). CTC collapse merges consecutive identical labels before removing blanks: `A, blank, A` represents two occurrences. A blank means no emitted label, **not silence**. Do not turn a blank run into a keasy pause or equate the emission spike with phone onset/offset.
+
+### Reuse and the single alternative to evaluate
+
+Keep the waveform, original sample clock, resampling, Silero and KTFE. Existing Whisper log-mel features, encoder outputs and exported cross-attention are reusable for diagnostics. First check frame units and token-to-word grouping; decoder conditioning on a fixed verified transcript could isolate timing from recognition in a later experiment. This remains model-based alignment. Encoder states alone cannot produce named phonemes without an appropriate trained output head or mapping. Do not train such a head in this project phase.
+
+**Proposed alternative: existing Whisper text plus an independent, phone-capable CTC acoustic aligner**, with greedy phone decoding retained as a separate fidelity diagnostic. Align both a human-verified verbatim transcript and the unchanged Whisper hypothesis against the same emissions. The former measures alignment capability; the latter exposes recognition-induced alignment failures. Derive word boundaries only from supported constituent phones, retain omissions/partial words as unmatched, and use independent VAD gaps for pause candidates. This is a smaller boundary-focused change than replacing the full multilingual recognizer, but adds model/memory cost. The cheaper-decoder CTC-only word recognizer remains a conceptual comparator, not a second implementation proposal.
+
+CrisperWhisper specifically separates spaces from word tokens, excludes punctuation from its DTW cost matrix, and fine-tunes for verbatim transcription. It also redistributes short estimated pauses with a 160 ms cap. Its improvements do not prove that applying those heuristics to unchanged Base would work. We should not import its learned tokenizer or alter measured gap durations without independent evaluation. [Paper](https://arxiv.org/abs/2408.16589).
+
+**Decision:** retain the current implementation. First obtain boundary labels and resolve the suspected short-window frame-unit issue; then, only after developer approval, evaluate one suitable pretrained CTC aligner. No alternative has been installed, downloaded, trained or implemented.

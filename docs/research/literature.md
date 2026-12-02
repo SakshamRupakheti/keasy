@@ -55,3 +55,17 @@ GitHub MCP was used to inspect PR #1; local Git/Node and the existing browser ha
 - [browser-whisper](https://github.com/tanpreetjolly/browser-whisper): reference application only; no source copied. No alternate server transcription engine or training stack was added.
 
 Runtime distribution includes license notices under `public/vendor/`; weights and caches remain outside Git. Source consultation and local inference used no paid APIs or research agents.
+
+
+## Four-source acoustic precision review — December 2, 2026
+
+Only these four primary research sources were consulted for this investigation; installed source inspection and GitHub baseline verification are recorded separately.
+
+| Primary source | Relevant finding and scope |
+| --- | --- |
+| [Wagner et al., CrisperWhisper (2024)](https://arxiv.org/abs/2408.16589), §§2–3 | Attention-DTW timing, tokenizer changes, verbatim fine-tuning and pause heuristics. Supports investigating pause absorption by tokens; does not establish a training-free Base fix. |
+| [Baevski et al., wav2vec 2.0 (2020)](https://arxiv.org/abs/2006.11477), §§2–4 | Convolutional audio features plus contextual Transformer; CTC heads trained for character or phone targets. Time-indexed representations are accessible, but a pretrained encoder alone is not a phoneme recognizer. |
+| [Graves et al., CTC (2006)](https://www.cs.toronto.edu/~graves/icml_2006.pdf), §3 and Figure 1 | Blank denotes no label; best-path decoding collapses paths to label sequences. Sparse emissions do not establish silence or full phone extents. |
+| [Bain et al., WhisperX (2023)](https://arxiv.org/abs/2303.00747), §§2.4–2.7 | Separates transcription from acoustic forced alignment; language-specific alignment and transcript mismatch remain relevant. Published comparative results are not keasy measurements. |
+
+The proposed independent CTC comparison is an engineering inference from these sources and the local audit. No model artifact, software dependency or dataset was downloaded; no new license was accepted. A later checkpoint choice requires verifying its actual label inventory and license. Do not infer phone labels from an ordinary character-ASR checkpoint or treat forced alignment as evidence that an omitted word was never spoken.
