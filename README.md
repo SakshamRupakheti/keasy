@@ -2,7 +2,7 @@
 
 **A speaking-practice workspace and experimental speech intelligence research lab.**
 
-`English · Hindi · Hinglish` · `Local VAD` · `Research prototype`
+`English · Hindi · Hinglish` · `Local VAD + Whisper` · `Research prototype`
 
 [Getting started](#run-locally) · [Architecture](#architecture) · [Verification](#verification-record) · [Research lab](docs/research/README.md)
 
@@ -23,20 +23,26 @@ A focused speaking-practice workspace for English, Hindi, and Hinglish. Public-s
 
 ## Run locally
 
-Requires Node.js 24. Pinned ONNX Runtime Web and Silero VAD assets support local speech detection.
+Requires Node.js 24 and a browser with WebAssembly (current Chrome/Edge recommended). Pinned Transformers.js 3.8.1 runs multilingual Whisper Base q8 in a dedicated worker. Silero retains its separate pinned ONNX runtime. Install with `--ignore-scripts`: native Node inference is not used.
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run dev
 npm test
 npm run build
 ```
 
-Open http://127.0.0.1:4173. Choose **Read aloud** or **Talk about a topic**, select English, Hindi, or Hinglish, and start speaking. Finish manually or let the one/two-minute timer stop the take. With connected transcription and once-per-tab cloud consent, results appear automatically: transcript, words per minute/second, pause count/durations, surrounding words, and optional coaching. Uploaded audio (up to two minutes, under 3 MB) follows the same sequence. Transcript editing is optional. The reading passage is never counted as the user's speech.
+Open http://127.0.0.1:4173. Choose **Read aloud** or **Talk about a topic**, select English, Hindi, or Hinglish, and start speaking. Finish manually or let the one/two-minute timer stop the take. Recognition defaults to **On this device**: no API key, audio upload, or cloud coaching. Finish speaking to get recognized words, WPM/WPS, and pause context where timestamps support it. The first use downloads the quantized model (about 80 MB) plus about 22 MB of runtime assets. The selected timestamp-compatible export is `Xenova/whisper-base`, pinned to `64da57285918e20ea79ea5c88eed7197933abaa8`. Recognition uses consecutive 30-second windows with explicit original offsets, preserving silence and repeated occurrences across windows. Model weights are reused from browser Cache Storage; audio stays in memory. The tested q8 export currently uses single-thread WASM: WebGPU returned corrupted text on this laptop and is disabled in normal use pending parity validation. The development harness retains an explicit WebGPU check and one bounded WASM fallback for execution errors, using the same cached model. Sessions are disposed after successful inference and workers terminate after each take or failure. CPU inference can be slow; the five-minute timeout preserves the recording for retry. Estimated timestamps can be missing or disagree with pauses. Uploaded audio (up to two minutes, under 3 MB) follows the same sequence. Transcript editing is optional. The reading passage is never counted as the user's speech.
 
-## Cloud connections
+### Cached use and acceptance test
 
-The server supports Groq Whisper transcription and OpenRouter-hosted Llama coaching. Credentials belong in ignored `.env.local` for local work or Vercel environment variables, never in browser code or Git. See `.env.example` for names. Keep `CLOUD_ENABLED=false` until provider accounts, access controls, and usage limits are configured. The UI truthfully shows disconnected services and preserves local tools.
+Keep the app available through localhost. Once model assets are cached in the same browser profile and origin, recognition can work without an internet connection. This is not an installable offline app: a fresh visit still needs the local server (or the hosted page and runtime). Browser cache eviction can require a new download. Hindi uses the multilingual model’s Hindi setting; Hinglish uses automatic language detection. Neither has passed a real-audio acceptance test yet; code-switching, repetitions, quiet words, and word times need review.
+
+For the existing authorized fixture, stop the normal server, then run `node tests/browser-server.mjs` and open `http://127.0.0.1:4174/__asr-check`. To reuse the app’s 4173 cache, set `PORT=4173` before starting the harness. Choose the original or 60-second case; **Cached only** disables remote model access. Results save under ignored `data/local-asr/`. The harness is development-only and requires the already available `data/transcription-smoke/english.wav`; no audio is committed. Do not run fixture tests on the public deployment.
+
+## Optional cloud connections
+
+The server supports Groq Whisper transcription and OpenRouter-hosted Llama coaching. Credentials belong in ignored `.env.local` for local work or Vercel environment variables, never in browser code or Git. See `.env.example` for names. Keep `CLOUD_ENABLED=false` until provider accounts, access controls, and usage limits are configured. Select **Optional cloud · Groq** and explicitly consent before audio can leave the device. Cloud consent resets when switching back to local recognition. Local mode does not call either cloud inference endpoint.
 
 The protected personal preview has Groq transcription enabled through Preview-scoped environment variables. Llama coaching remains disconnected. Keep access protection in place; broader shared use still requires durable per-user rate limiting and provider spending controls. Origin checks are a browser defense, not authentication. The current implementation intentionally does not pretend that per-process rate limiting would protect a serverless deployment.
 
@@ -70,6 +76,8 @@ See `PROJECT_RULES.md` and `LAUNCH_CHECKLIST.md`. A working preview is not a pub
 
 ## Verification record
 
+- December 2 local-ASR integration: **70 tests pass**, build passes; cached WASM recognizes the short English fixture correctly. A 60-second repetition test gives 96 recognized words but still has transcription errors, 76 usable times, and only **1 of 15** supported pause links. WebGPU failed parity and is disabled in normal use. This is a working local prototype, not a precision fix. See [actual results and limits](docs/research/experiments.md#december-2-2026--local-whisper-acceptance-and-limits).
+
 - December 2 experimental branch: **65 Node tests passed**, build passed, and cached-model browser flow passed. [KTFE experiment record](docs/research/experiments.md#december-2-2026--bounded-prototype-results) separates synthetic associations, frozen transcription, and actual VAD results. Earlier observations below remain historical.
 
 - 52 Node tests pass, including quiet input with isolated clicks, steady low-level noise, consistent pause-cutoff calculations, Hindi word boundaries, spelling labels, live meter levels, audio-resource cleanup, timing validation, WPS/WPM formulas, automatic sequencing, consent enforcement, and provider failures. Synthetic regression tests are not a real-speech accuracy benchmark.
@@ -83,6 +91,6 @@ See `PROJECT_RULES.md` and `LAUNCH_CHECKLIST.md`. A working preview is not a pub
 
 ## Reproduce speech-detector checks
 
-Run `npm run build`, then `node tests/browser-server.mjs` and open `http://127.0.0.1:4174/__vad-check`. The harness uses the actual browser WASM model. Its fixtures are deliberately kept out of Git: place the public [Whisper JFK fixture](https://raw.githubusercontent.com/openai/whisper/main/tests/jfk.flac) at `data/benchmarks/jfk.flac`, then choose Public speech. The generated-speech option expects `data/transcription-smoke/english.wav`. The full-app `?realvad=1` harness also expects the saved transcription response at `data/transcription-smoke/result.json`; cloud calls remain explicitly mocked there. Default harness mode needs no fixture files and mocks the detector as well.
+Run `npm run build`, then `node tests/browser-server.mjs` and open `http://127.0.0.1:4174/__vad-check`. The harness uses the actual browser WASM model. Its fixtures are deliberately kept out of Git: place the public [Whisper JFK fixture](https://raw.githubusercontent.com/openai/whisper/main/tests/jfk.flac) at `data/benchmarks/jfk.flac`, then choose Public speech. The generated-speech option expects `data/transcription-smoke/english.wav`. The full-app `?realvad=1` harness uses the existing generated audio and real local Whisper by default. Its optional cloud mode still uses a frozen response from `data/transcription-smoke/result.json`; cloud calls remain explicitly mocked there. Default harness mode needs no fixture files and mocks both the detector and local recognizer.
 
 The detector follows [Silero segmentation](https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/utils_vad.py), using the v6 model distributed with [vad-web](https://docs.vad.ricky0123.com/user-guide/models/). Session notes export speech segments, detector settings, original word timings, and validation diagnostics. Save recording exports the current take without sending it anywhere.

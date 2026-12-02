@@ -1,0 +1,28 @@
+keasy local transcription attribution
+
+Transformers.js 3.8.1, Copyright Hugging Face, Apache License 2.0.
+Source: https://github.com/huggingface/transformers.js
+Full license: transformers.txt (distributed as vendor/transformers/LICENSE.txt).
+
+Selected model: Xenova/whisper-base
+Revision: 64da57285918e20ea79ea5c88eed7197933abaa8
+https://huggingface.co/Xenova/whisper-base
+Model repository declares Apache-2.0; see the accompanying transformers.txt
+for the full Apache-2.0 license text. This is a quantized ONNX export of
+OpenAI's multilingual Whisper Base. Model files download directly from
+Hugging Face; keasy does not redistribute weights in Git.
+
+Underlying Whisper code and model weights: Copyright (c) 2022 OpenAI, MIT.
+https://github.com/openai/whisper
+Full license: whisper.txt (distributed as vendor/whisper-LICENSE.txt).
+
+ONNX Runtime, Copyright Microsoft Corporation, MIT.
+Full license: onnxruntime.txt (distributed as vendor/onnxruntime-LICENSE.txt).
+
+The initial onnx-community/whisper-base export (Apache-2.0) was tested and
+rejected because it lacked the cross-attention outputs for word timestamps.
+No browser-whisper application code was copied. Its project was consulted
+as a browser-inference reference only.
+
+keasy changes: worker lifecycle, cached local adapter, progress reporting,
+schema normalization, local/cloud choice and integration with existing KTFE.

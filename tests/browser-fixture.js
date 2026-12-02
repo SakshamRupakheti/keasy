@@ -1,8 +1,12 @@
 // Only injected by browser-server.mjs. Data are explicitly synthetic, not speech.
 const realVAD=new URLSearchParams(location.search).has('realvad'),NativeWorker=window.Worker;
 window.Worker=class{
-  constructor(url,options){if(realVAD||!String(url).endsWith('/speech-worker.js'))return new NativeWorker(url,options);}
-  postMessage(){queueMicrotask(()=>this.onmessage?.({data:{intervals:[{start:1,end:2},{start:3,end:4}]}}));}
+  constructor(url,options){this.asr=String(url).endsWith('/transcription-worker.js');if(realVAD||(!this.asr&&!String(url).endsWith('/speech-worker.js')))return new NativeWorker(url,options);}
+  postMessage(data){queueMicrotask(async()=>{
+    if(!this.asr)return this.onmessage?.({data:{intervals:[{start:1,end:2},{start:3,end:4}]}});
+    const response=await fetch('/api/transcribe',{body:JSON.stringify({language:data.language})}),result=await response.json();
+    this.onmessage?.({data:response.ok?{type:'result',result:{...result,engine:{device:'mock (development test)',inferenceMs:0}}}:{type:'error',message:result.error}});
+  });}
   terminate(){}
 };
 function fixtureWav(){

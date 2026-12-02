@@ -126,3 +126,16 @@ flowchart LR
 ### Deferred work
 
 Forced alignment remains a possible future comparison, not a dependency or a completed result. Accurate handling of within-word interruptions, omitted speech, code-switching and codec offsets needs human-annotated natural recordings. No clinical inference, fine-tuning or conversational turn-taking was attempted.
+
+
+## December 2, 2026 — local transcription adapter
+
+The developer authorized removing the mandatory cloud dependency with one initial model download and one fallback, $0 spend, no training and no deployment. `public/transcription-worker.js` now uses Transformers.js 3.8.1 and a pinned multilingual `Xenova/whisper-base` q8 export. The initially requested onnx-community export lacked cross-attention outputs required by word timestamps; the single fallback was another export of Base, not another inference engine.
+
+The original decoded mono recording still establishes KTFE's sample clock. The app resamples it once to 16 kHz and passes identical, untrimmed PCM to Silero and Whisper. Whisper runs in a dedicated worker. Model downloads use browser Cache Storage; runtime assets are served locally. Audio and text are neither cached nor sent to a cloud provider in local mode. Groq remains an explicit alternative with separate consent; local mode never invokes cloud coaching.
+
+A 60-second repeated-phrase test exposed destructive text deduplication in the library's overlapping-window merger. The controlled refinement processes consecutive 30-second windows without overlap and concatenates recognized occurrences, adding `windowStartSample / 16000` to each finite local timestamp. Every sample, including pauses, remains in one window. Missing times remain unknown. A cut can bisect a word; no invented seam repair or passage-based completion is performed.
+
+Word records continue through the unchanged normalization, validation and KTFE matcher. Silero thresholds and KTFE tolerances are unchanged. The short fixture demonstrates why recognition is not forced alignment: correctly recognized “After” starts too early in Whisper's estimate, so its pause association stays unresolved.
+
+WebGPU was tested and produced corrupted text with q8 on this setup. Normal operation therefore uses single-thread WASM until this exact model/backend passes parity. The harness retains explicit WebGPU diagnostics; execution errors allow one WASM retry using the same cached weights. Successful sessions are disposed; parent workers terminate on completion, error, cancellation or the five-minute timeout. The recording is retained for retry. Version 8 session exports identify the model, revision, backend, input clock, windows and measured processing time. JS heap size is reported only if exposed; it is not total GPU/WASM memory.

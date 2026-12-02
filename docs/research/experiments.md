@@ -129,3 +129,38 @@ Audio and saved responses remain ignored under `data/`. No private recordings or
 The baseline's positive-gap rule fails the touching-times fixture; simply loosening containment accepts remote/unsupported contexts. Both behaviors are retained in the reproducible baseline comparison. No model fine-tuning, forced alignment comparison, local acoustic boundary snapping, phoneme classification or new streaming capture was attempted. A shared timeline organizes evidence; it cannot repair ASR omissions, calibrate codec offsets, or prove which sound caused a pause.
 
 The original failing user take remains unavailable. The fixed 250/80 ms tolerances have not been calibrated on a representative dataset. Only a small synthetic association matrix and two existing audio fixtures were exercised. Broad Hindi/Hinglish, quiet-consonant, breath and real-noise reliability remains unknown. Stop this session after the branch commit. The single recommended next step is a small consented multilingual recording set with manually checked word and pause boundaries, evaluated under this same protocol.
+
+
+## December 2, 2026 — local Whisper acceptance and limits
+
+**Status: first local transcription and one supported approximate pause association demonstrated. This is not a precision acceptance pass.** No new model trials after this result. No paid API calls, training, production deploy, or audio/model commits.
+
+### Actual browser runs
+
+Existing authorized `english.wav` (hash recorded above), decoded at 48 kHz, was resampled once to 16 kHz. The long fixture places eight complete copies at 0, 7.5, …, 52.5 seconds in a 60-second buffer. Silence is retained. Its known source wording contains 104 words; repeated phrases are deliberately difficult for ASR. Both models see the same PCM. These are generated speech tests, not a natural-speaker benchmark.
+
+| Test | Measured result |
+| --- | --- |
+| Initial `onnx-community/whisper-base` q8 | Failed: missing cross-attention outputs required for word timestamps. No guessed times returned. |
+| Fallback `Xenova/whisper-base` q8, WebGPU | Failed parity: corrupted multilingual text, 273 timestamp entries, only 19 usable after normalization; 130.759 s inference. This path is disabled for normal use. |
+| Same fallback, cached WASM, 6.463 s English | Exact known 13-word sentence; 13 usable times. Model load 3.898 s, inference 10.712 s, total adapter wall time 14.883 s. 138 WPM / 2.30 WPS using a 5.64 s recognized span. |
+| Short take, pause association | Silero gap 1.952–3.936 s = 1.984 s. Whisper ends “test” at 1.92 s but starts “After” at 2.40 s. KTFE leaves the link unresolved rather than moving the word to 3.936 s. |
+| 60 s, library overlap merger | Failed repetition preservation: 13 words across the entire minute; 12 usable times; 0/15 pause links. Inference 29.707 s. Original result retained locally as `data/local-asr/long-overlap-baseline.json`. |
+| 60 s, explicit consecutive windows | Two 30 s windows, absolute offsets, 96 recognized words / 76 usable times; 20 zero-duration entries remain untimed. Load 3.857 s, inference 27.398 s, total 31.569 s. 99 WPM / 1.65 WPS from recognized text over 58.08 s. |
+| Long-take pause association | 1/15 supported approximate links: “speaking” → “This”, gap 28.256–30.112 s = 1.856 s. This is the known boundary between source copies. Remaining 14 links unresolved. Silero gap estimates otherwise range 1.856–2.016 s. No manually annotated boundary-accuracy claim. |
+
+**96 recognized words does not mean 96 correct words.** The minute-long result still substitutes repeated second sentences for several first sentences. The adapter no longer collapses all windows into one phrase, but Whisper itself still makes repetition errors inside windows. Its WPM/WPS are arithmetic descriptions of the recognized transcript, not independently verified speaking rates. Repeated-word/disfluency accuracy has **not** passed. The short take's successful transcript does not establish general word-alignment accuracy.
+
+### Offline, resources and failure recovery
+
+Both WASM runs used a fresh worker with `local_files_only:true` and `env.allowRemoteModels:false`, loading previously cached weights. They completed without remote model access; same-origin app/runtime/fixture assets remained available from localhost. This verifies cached model operation, not a service worker, offline installation or a fresh page load without the local server. Model files can be evicted by the browser.
+
+The 60 s mono input is 3,840,000 bytes; worker transfer duplicates it while retaining the original for retry. JS heap telemetry was unavailable (`null`). During the first long WASM test, a Windows process snapshot showed the active in-app renderer around 1,566 MiB private / 784 MiB resident; that includes browser overhead and is neither model-only memory nor a measured peak. The failed WebGPU run had around 1,085 MiB renderer private and 1,475 MiB shared GPU-process private memory, not a VRAM measurement. No crash occurred. The final long test's main-thread 100 ms heartbeat fired 353 times across decoding, VAD and ASR; this shows continued event-loop activity, not a frame-rate guarantee.
+
+Actual failures were surfaced and a later cached WASM run recovered. Deterministic worker tests cover missing-cache/load errors, retry recovery, one GPU execution fallback, timeout, cancellation, transfer copying, and termination. A separate clearly labeled mocked UI smoke test passed Start → Finish → automatic transcript, WPM/WPS and pause controls without cloud consent. This verifies the UI flow, not recognition accuracy. Browser UI inspection confirmed local mode is selected initially, cloud consent starts unchecked, switching back to local clears consent, and local controls work without cloud configuration. The default UI harness mocks local inference explicitly to avoid accidental model downloads on test tones; `?realvad=1` and `/__asr-check` run the real models.
+
+### Checks, reproducibility and remaining work
+
+`npm test`: **70/70 passed**. `npm run build`: passed. Existing KTFE and Silero tests remain intact. Session export version 8 records engine and window metadata. License notices are preserved and copied with browser runtime assets.
+
+Use the README's harness instructions and the existing ignored fixtures. Exact local results are under `data/local-asr/`; no recordings, cached weights, or raw transcript files are added to Git. English is the only real-ASR language exercised. Hindi/Hinglish, word cuts at 30 s boundaries, natural speakers, reliable repetitions, broad device compatibility and calibrated word-boundary accuracy remain unverified. The initial model plus one fallback exhaust this experiment's model-download allowance. The next developer decision is whether to fund/authorize a separate forced-alignment evaluation against consented manually annotated speech; it is outside this completed bounded integration.

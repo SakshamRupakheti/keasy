@@ -64,3 +64,14 @@ The project concerns multilingual, disfluency-aware speaking practice. Earlier a
 **Decision:** reuse PR #1's documentation by branching from its head. Keep both `main` and `docs/research-lab-2026-12-02` unchanged. Do not merge, deploy, call paid inference, fine-tune, or create an elaborate research UI. The existing development harness suffices.
 
 **Outcome:** deterministic and browser checks completed; stop after documentation and commit on `experiment/ktfe-timeline-2026-12-02`. Remaining limitation: manually annotated real-speaker association accuracy is unknown. Recommended next experiment is one small consented, manually labeled multilingual set, not another model integration.
+
+
+## December 2, 2026 — developer requests local, key-free recognition
+
+**Source:** the developer's current “KEASY — Local Open-Source Transcription Engine” instruction, not reconstructed conversation.
+
+**Developer request:** preserve Silero and KTFE, recognize actual words locally with estimated timestamps, use a worker and cached open-source weights, retain optional Groq, test real existing fixtures including a minute-long take, and commit on this experimental branch. Budget: $0, one initial model plus at most one fallback, no training, no deployment or research agents.
+
+**Codex observations and decisions:** the requested model export failed word-timestamp extraction; a compatible Base export consumed the permitted fallback. WebGPU returned corrupted multilingual output on an English fixture, while cached WASM recovered its 13 words. Automatic GPU preference was consequently disabled for normal use. The library's overlap merger collapsed repeated text in a minute-long fixture; the adapter was refined to preserve consecutive source windows and explicit offsets. Neither observation licenses guessing uncertain pause links or modifying Silero/KTFE thresholds.
+
+See the measured outcome and remaining limitations in [experiments](experiments.md). No fine-tuning, paid API inference, production deployment or Git history rewrite was performed.

@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>keasy local ASR acceptance</title><script type="module" src="/__asr-check.js"></script></head><body>
+<h1>Local ASR acceptance</h1><p>Existing synthesized English fixture. Real Whisper and Silero inference. No microphone or cloud inference.</p>
+<label>Case <select id="sample"><option value="short">Original 6.46-second take</option><option value="long">60 seconds, repeated fixture and pauses</option><option value="jfk">Existing public JFK speech</option></select></label>
+<label><input id="offline" type="checkbox">Cached only (remote model access disabled)</label>
+<label>Backend <select id="backend"><option value="auto">Verified default (WASM)</option><option value="wasm">WASM CPU</option><option value="webgpu">Experimental WebGPU (failed parity)</option></select></label>
+<button id="run">Run actual models</button><button id="cancel">Cancel worker</button>
+<p id="progress" role="status">Ready</p><pre id="result"></pre></body></html>

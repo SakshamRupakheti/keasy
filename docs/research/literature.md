@@ -43,3 +43,15 @@ Four primary sources were consulted; the older reading list is preserved, not re
 | [WhisperX, Bain et al., INTERSPEECH 2023](https://arxiv.org/abs/2303.00747) | VAD plus forced alignment addresses word timestamp localization | Useful future comparison; adding/downloading an alignment model is unnecessary for this first bounded prototype. |
 
 GitHub MCP was used to inspect PR #1; local Git/Node and the existing browser harness performed implementation/testing. No Context7 tool was exposed. SciSpace/Undermind tools were available, but their free usage was not established; direct primary sources were sufficient. No research-service credits were intentionally consumed.
+
+
+## Local ASR sources — checked December 2, 2026
+
+- [Transformers.js](https://github.com/huggingface/transformers.js) and the installed 3.8.1 source: worker-compatible pipeline, browser caching, disposal, WASM/WebGPU and quantization. Apache-2.0; full notice retained in `licenses/transformers.txt`.
+- [Official ASR pipeline documentation](https://huggingface.co/docs/transformers.js/v3.8.1/api/pipelines): `return_timestamps: "word"` and chunking. Estimated timestamps require exported cross-attention outputs, verified against installed model-generation code.
+- [Requested onnx-community Whisper Base](https://huggingface.co/onnx-community/whisper-base), revision `27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c`: Apache-2.0 model-card metadata; q8 available, but the tested export lacks required timestamp outputs.
+- [Selected Xenova Whisper Base](https://huggingface.co/Xenova/whisper-base), revision `64da57285918e20ea79ea5c88eed7197933abaa8`: Apache-2.0 metadata and alignment heads; real WASM test confirmed word timestamps. This consumed the one fallback download.
+- [OpenAI Whisper license](https://github.com/openai/whisper/blob/main/LICENSE): underlying code and weights under MIT; preserved in `licenses/whisper.txt`. Existing ONNX Runtime MIT attribution remains.
+- [browser-whisper](https://github.com/tanpreetjolly/browser-whisper): reference application only; no source copied. No alternate server transcription engine or training stack was added.
+
+Runtime distribution includes license notices under `public/vendor/`; weights and caches remain outside Git. Source consultation and local inference used no paid APIs or research agents.
