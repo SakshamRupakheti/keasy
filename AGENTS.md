@@ -1,0 +1,12 @@
+# keasy engineering rules
+
+- Read `PROJECT_RULES.md`, root README and relevant `docs/research/` pages before changes. Preserve existing attribution and historical evidence; never reconstruct unavailable conversations.
+- Default incremental budget is $0. Reuse installed dependencies, cached models and existing fixtures. No paid inference/credits, training or large model downloads without explicit authorization. Discover relevant connected tools before use; prefer local deterministic work. Do not delegate without explicit approval.
+- For a bounded research prototype: at most six primary sources, one approach and one controlled refinement; at most two retries per failure. Observe, hypothesize, design, implement, test, document, stop. If blocked by resources, record completed work, blocker and exact next step. Account quotas are unknown unless exposed by a tool.
+- Work on an experimental branch. Do not merge main or deploy without authorization specific to that phase. Use meaningful commits and the repository's configured author identity; never rewrite published history without approval.
+- A take's untrimmed decoded PCM is its authoritative timeline. Store sample rate/count and explicit source offsets. Never use request arrival time as a speech timestamp. Map absolute sample positions across resampling; preserve source word timestamps and uncertainty. Sample resolution is not measured accuracy.
+- Never fabricate missing words, times, labels, training results or confidence. Preserve transcript order and repeated occurrences. Distinguish acoustic pauses, orthographic labels and clinical claims; no diagnosis.
+- Test relevant failure mechanisms and preserve existing checks. Separate synthetic/oracle fixtures, frozen provider responses and live-model checks in results. Report coverage alongside supported associations and record unresolved cases.
+- Update the existing research design, experiments, literature and history rather than making duplicate dossiers. Attribute developer hypotheses and AI proposals separately; include actual commands, results, limitations and implementation references.
+- Keep credentials, private audio and identifying transcripts out of GitHub. Existing ignored `data/` is for local fixtures. Do not send audio to cloud services without consent and an authorized budget.
+- Keep UI changes within the requested scope and follow the established design. Stop after the first validated prototype and its documentation/commit; do not expand into training, product redesign or unrelated features.

@@ -30,3 +30,16 @@ Initial reading list from the November 15 discussion. These are research leads r
 - What can we reproduce locally?
 
 Prior review documents are identified in [history](history.md); the full files are not part of this archive. Expand this map with verified bibliographic references, reproducibility details and experimental evidence as research progresses.
+
+## Bounded prototype references — checked 2026-12-02
+
+Four primary sources were consulted; the older reading list is preserved, not re-researched. Installed versions remain `@ricky0123/vad-web 0.0.31` and `onnxruntime-web 1.22.0`.
+
+| Source | Evidence used | Decision |
+| --- | --- | --- |
+| [W3C Web Audio API](https://www.w3.org/TR/2026/WD-webaudio-1.1-20260922/) | AudioBuffer length/rate; decoding resamples to context rate; AudioWorklet exposes currentFrame | Use decoded PCM sample indices for complete takes. Do not confuse UI time with sample time; defer AudioWorklet capture replacement. |
+| [Silero reference implementation](https://github.com/snakers4/silero-vad/blob/master/src/silero_vad/utils_vad.py) | 512-sample framing at 16 kHz, hysteresis, speech segmentation and original-rate mapping | Keep cached model and existing thresholds; make mapping explicit. Online master is a reference, not a new dependency or claim of byte-identical segmentation. |
+| [Groq speech-to-text documentation](https://console.groq.com/docs/speech-to-text) | Word timestamps use verbose_json and timestamp_granularities | Preserve provider estimates independently; do not treat them as exact acoustic alignment. No API calls were made in this experiment. |
+| [WhisperX, Bain et al., INTERSPEECH 2023](https://arxiv.org/abs/2303.00747) | VAD plus forced alignment addresses word timestamp localization | Useful future comparison; adding/downloading an alignment model is unnecessary for this first bounded prototype. |
+
+GitHub MCP was used to inspect PR #1; local Git/Node and the existing browser harness performed implementation/testing. No Context7 tool was exposed. SciSpace/Undermind tools were available, but their free usage was not established; direct primary sources were sufficient. No research-service credits were intentionally consumed.

@@ -46,3 +46,21 @@ The project concerns multilingual, disfluency-aware speaking practice. Earlier a
 - Implementation reference:
 - Test results and limitations:
 - Next experiment:
+
+## December 2, 2026 — bounded KTFE implementation
+
+**Source:** user-supplied “KEASY — Master Engineering & Research Directive,” read directly from the attachment in this Codex session. This entry summarizes that available instruction and work, not missing historical conversation.
+
+**Developer directive (excerpt):**
+
+> All three should reference the same original audio timeline.
+
+**Developer constraints (summary):** $0 incremental spend; reuse existing tools/models; at most six primary sources, one approach and one controlled refinement; experimental branch only; preserve research documentation; no training or production deployment; stop after the first validated prototype and its record.
+
+**Codex observation:** the earlier implementation already used clip-relative seconds. Missing context was not proven to be network delay. Synthetic reproduction exposed a positive-word-gap requirement and unbounded containment matching; the particular lost user take could not be recovered.
+
+**Codex implementation:** integer-sample timeline, bounded consecutive-word association, explicit disagreement/uncertainty, and one optional touching-timestamp recovery rule. Original developer concept remains attributed to the developer. Implementation is described in [temporal fusion](temporal-fusion.md); actual measurements and their scope are in [experiments](experiments.md).
+
+**Decision:** reuse PR #1's documentation by branching from its head. Keep both `main` and `docs/research-lab-2026-12-02` unchanged. Do not merge, deploy, call paid inference, fine-tune, or create an elaborate research UI. The existing development harness suffices.
+
+**Outcome:** deterministic and browser checks completed; stop after documentation and commit on `experiment/ktfe-timeline-2026-12-02`. Remaining limitation: manually annotated real-speaker association accuracy is unknown. Recommended next experiment is one small consented, manually labeled multilingual set, not another model integration.

@@ -98,6 +98,7 @@ function renderPauses(report){
       detail.textContent=hi?`शब्द के समय से मेल खाता है: “${gap.overlappingWords.join(' ')}”। इससे शब्द के भीतर रुकना या कोई खास ध्वनि साबित नहीं होती।`:
         `Overlaps the timing of “${gap.overlappingWords.join(' ')}”. This does not establish a pause inside that word or a particular sound.`;
     }
+    if(gap.association?.status==='unresolved')detail.append(document.createTextNode(hi?' साझा समयरेखा पर शब्दों की सीमा स्पष्ट नहीं है।':' The shared timeline does not support a unique nearby word boundary.'));
     if(gap.approximate)detail.append(document.createTextNode(hi?' शब्द-सीमा पास में अनुमानित है (अधिकतम 0.25 सेकंड का अंतर)।':' Word boundary matched approximately (up to 0.25 s difference).'));
     if(gap.nearbyText)detail.append(document.createTextNode(hi?` आसपास के शब्द: “${gap.nearbyText}”। विराम की सही शब्द-सीमा स्पष्ट नहीं है।`:` Nearby transcript: “${gap.nearbyText}”. The exact word boundary is uncertain.`));
     if(detail.textContent)item.append(detail);$('gaps').append(item);
@@ -231,7 +232,7 @@ $('language').addEventListener('change',updateTopics);$('topic').addEventListene
 document.querySelectorAll('input[name="exercise"]').forEach(input=>input.addEventListener('change',updatePrompt));
 $('new-prompt').addEventListener('click',()=>{state.passageIndex++;updatePrompt();});
 $('about-open').addEventListener('click',()=>$('about').showModal());$('about-close').addEventListener('click',()=>$('about').close());
-$('download').addEventListener('click',()=>{const data={product:'keasy',version:6,created_at:new Date().toISOString(),practice:state.take,...summary(),report:state.report,transcript:$('transcript').value,rawWordTimings:state.words,feedback:state.feedback,measurement_note:'Quiet gaps and word timestamps are estimates, not a clinical fluency assessment.'};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`keasy-session-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('download').addEventListener('click',()=>{const data={product:'keasy',version:7,created_at:new Date().toISOString(),practice:state.take,...summary(),report:state.report,transcript:$('transcript').value,rawWordTimings:state.words,feedback:state.feedback,measurement_note:'Quiet gaps and word timestamps are estimates, not a clinical fluency assessment.'};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`keasy-session-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 window.addEventListener('beforeunload',()=>{stopLiveMeter();state.stream?.getTracks().forEach(t=>t.stop());if(state.url)URL.revokeObjectURL(state.url);});
 updateTopics();drawWave();updateControls();
 fetch('/api/status').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(caps=>{state.caps=caps;$('connection-status').textContent=caps.transcription?'Automatic word analysis is connected.':'Automatic word analysis is not connected yet.';updateControls();}).catch(()=>{$('connection-status').textContent='Cloud status is unavailable. Local recording still works.';updateControls();});

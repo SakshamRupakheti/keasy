@@ -1,4 +1,4 @@
-# Keasy
+# keasy
 
 **A speaking-practice workspace and experimental speech intelligence research lab.**
 
@@ -17,7 +17,7 @@ Our current research question is whether a shared audio timeline, acoustic evide
 | Baselines, metrics and validation | [Experimental protocol](docs/research/experiments.md) |
 | Papers and technical references | [Literature map](docs/research/literature.md) |
 
-The temporal fusion engine is a research proposal, not a verified accuracy improvement. Existing implementation details and historical evidence follow below.
+The experimental branch now contains a sample-indexed temporal fusion prototype. Nine deterministic fixtures cover 12 pauses: seven supported associations, five unresolved cases, and no unsupported links under the fixture protocol. This is not a real-speaker accuracy claim. See the [measured results and limitations](docs/research/experiments.md#december-2-2026--bounded-prototype-results). Existing implementation details and historical evidence follow below.
 
 A focused speaking-practice workspace for English, Hindi, and Hinglish. Public-speaking and stuttering-support modes use the same evidence-bound coaching prompt with different goals.
 
@@ -49,7 +49,7 @@ Coaching sends the aggregate summary and goal, not full audio/transcript. OpenRo
 - Pauses: gaps between speech segments detected by Silero v6 in a dedicated browser worker. Audio is resampled to mono 16 kHz; 512-sample frames give 32 ms resolution, not guaranteed accuracy. Probability hysteresis uses 0.5/0.35 thresholds; 100 ms of non-speech confirms a boundary backdated to the first non-speech frame, with no padding. Speech islands shorter than 96 ms are excluded. Leading/trailing silence is excluded. The user selects a 0.3, 0.5, or 1.0 second minimum pause. Breaths, music, unclear speech, and noise can still cause errors.
 - If the model fails or times out, a clearly labeled volume-only fallback uses 10 ms RMS frames and a robust percentile threshold. This is less reliable for quiet voices or continuous noise; it never silently claims speech detection.
 - Pace: transcript word count / span from first to last recognized word, including pauses. Missing or invalid timestamps fall back to the detected audio-activity span, labeled in the UI. WPS uses seconds; WPM uses minutes. Word segmentation uses `Intl.Segmenter`; mixed-language comparisons need caution.
-- Word context: valid, ordered provider word times are matched to detected pauses. Each timestamp is checked separately. Invalid timings leave the word visible but untimed; valid word pairs elsewhere retain their links. No pause link skips over an untimed word. Hindi provider fragments are joined only when their text and times agree. Partial transcripts retain uniquely matched words; missing or ambiguous repeated words stay untimed. Manual transcript edits clear original timings. A unique adjacent word pair within 0.25 seconds of both pause boundaries may be shown as approximate; larger disagreements show nearby text without inventing a boundary. Timing estimates are not forced alignment or exact speech boundaries.
+- Word context: decoded PCM establishes a shared integer-sample timeline for pauses and word times. The experimental matcher requires a unique adjacent pair with both edges within 250 ms of the pause boundaries; distant or competing pairs remain unresolved. Valid, ordered provider word times are matched to detected pauses. Each timestamp is checked separately. Invalid timings leave the word visible but untimed; valid word pairs elsewhere retain their links. No pause link skips over an untimed word. Hindi provider fragments are joined only when their text and times agree. Partial transcripts retain uniquely matched words; missing or ambiguous repeated words stay untimed. Manual transcript edits clear original timings. A unique adjacent word pair within 0.25 seconds of both pause boundaries may be shown as approximate; larger disagreements show nearby text without inventing a boundary. The bounded refinement also accepts touching provider timestamps when both words extend onto the proper sides of the acoustic gap. Original timestamps remain unchanged; these links are labeled approximate. Timing estimates are not forced alignment or exact speech boundaries.
 - Pause details show audio start/end/duration, adjacent words, and a separately labeled provider word-timestamp gap. If an audio interval overlaps a timestamped word, that overlap does not establish a pause inside a particular speech sound.
 - Boundary letters describe spelling only: English vowel/consonant letters and Hindi independent vowels, consonants, matras, halant, and nasal/visarga marks. They do not identify spoken phonemes. Sound-level alignment is not implemented. Hindi includes translated practice controls, measurement labels, pause definitions, context explanations, and spelling details; the entire site is not yet translated.
 - Candidates: conservative hesitation tokens and adjacent repeated words. `like`, `matlab`, and `toh` are not automatically tagged. Automatic recognition can omit disfluencies, so counts remain unreviewed candidates.
@@ -69,6 +69,8 @@ Vercel preview: Framework Other, Node 24, build `npm run build`, output `public`
 See `PROJECT_RULES.md` and `LAUNCH_CHECKLIST.md`. A working preview is not a public launch. Training has not run and the model is not fine-tuned.
 
 ## Verification record
+
+- December 2 experimental branch: **65 Node tests passed**, build passed, and cached-model browser flow passed. [KTFE experiment record](docs/research/experiments.md#december-2-2026--bounded-prototype-results) separates synthetic associations, frozen transcription, and actual VAD results. Earlier observations below remain historical.
 
 - 52 Node tests pass, including quiet input with isolated clicks, steady low-level noise, consistent pause-cutoff calculations, Hindi word boundaries, spelling labels, live meter levels, audio-resource cleanup, timing validation, WPS/WPM formulas, automatic sequencing, consent enforcement, and provider failures. Synthetic regression tests are not a real-speech accuracy benchmark.
 - 6 Python dataset-validation tests pass. The training dependencies and GPU training have not been exercised.

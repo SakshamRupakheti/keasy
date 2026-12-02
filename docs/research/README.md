@@ -2,7 +2,7 @@
 
 **Research direction:** disfluency-aware, real-time speaking practice.  
 **Current milestone:** associate acoustic pauses with the exact surrounding spoken words.  
-**Status:** experimental design; not a validated clinical tool.
+**Status:** first bounded prototype implemented and checked on deterministic fixtures plus cached-model browser tests (2026-12-02); not a validated clinical tool.
 
 | Explore | Purpose |
 | --- | --- |
@@ -26,3 +26,7 @@ Use four distinct labels: **hypothesis**, **proposed**, **implemented**, and **v
 ## Documentation workflow
 
 Every material change should include the date, motivation, decision, alternatives, code or commit reference, test evidence and remaining uncertainty. Append project-relevant communication to the history as clearly attributed excerpts or summaries. Do not invent missing chat records. Keep raw transcripts and recordings out of Git unless explicitly authorized and appropriately protected.
+
+## Current experiment
+
+The `experiment/ktfe-timeline-2026-12-02` branch extends the documentation from [PR #1](https://github.com/SakshamRupakheti/keasy/pull/1). Read the [implemented contract](temporal-fusion.md#implemented-prototype--2026-12-02) and [results](experiments.md#december-2-2026--bounded-prototype-results). Original proposals and communication remain below their historical headings. No main merge or deployment is part of this milestone.

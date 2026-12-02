@@ -1,3 +1,4 @@
+import {sampleInterval} from './timeline.js';
 export const SPEECH_FRAME_SECONDS=512/16000;
 
 // Hysteresis follows Silero's published speech-probability segmentation method.
@@ -21,7 +22,13 @@ export function speechIntervals(probabilities,duration) {
 }
 
 export function applySpeechDetection(energy,intervals) {
-  const speech=intervals.filter(s=>s.end>s.start),gaps=[];
+  const speech=intervals.filter(s=>s.end>s.start).map(s=>{
+    if(!energy.timeline)return s;
+    // Resampling rounds up its final frame; trim only that sub-sample tail.
+    if(s.end>energy.duration+1/16000)throw new Error('Speech interval exceeds the source audio.');
+    const mapped=sampleInterval(energy.timeline,s.start,Math.min(s.end,energy.duration));
+    return {start:mapped.start,end:mapped.end};
+  }),gaps=[];
   for(let i=1;i<speech.length;i++){
     const start=speech[i-1].end,end=speech[i].start;
     if(end-start+1e-9>=0.3)gaps.push({start,end,duration:end-start});
@@ -30,7 +37,7 @@ export function applySpeechDetection(energy,intervals) {
   return {...energy,usable,start,end,span:usable?end-start:null,gaps,speech,hasSignal:energy.peaks.some(p=>p>0.0001),
     average:gaps.length?gaps.reduce((sum,g)=>sum+g.duration,0)/gaps.length:null,
     maximum:gaps.length?Math.max(...gaps.map(g=>g.duration)):null,
-    detection:{method:'silero-v6',frameSeconds:SPEECH_FRAME_SECONDS,minimumPause:0.3,positiveThreshold:0.5,negativeThreshold:0.35,paddingSeconds:0}};
+    detection:{method:'silero-v6',frameSeconds:SPEECH_FRAME_SECONDS,sourceSampleRate:16000,sourceOffsetSample:0,mapping:'absolute time to nearest decoded-recording sample',minimumPause:0.3,positiveThreshold:0.5,negativeThreshold:0.35,paddingSeconds:0}};
 }
 
 export function detectSpeech(samples,{onProgress=()=>{},timeoutMs=90000,workerFactory=()=>new Worker(new URL('./speech-worker.js',import.meta.url),{type:'module'})}={}) {
