@@ -69,3 +69,52 @@ Only these four primary research sources were consulted for this investigation; 
 | [Bain et al., WhisperX (2023)](https://arxiv.org/abs/2303.00747), §§2.4–2.7 | Separates transcription from acoustic forced alignment; language-specific alignment and transcript mismatch remain relevant. Published comparative results are not keasy measurements. |
 
 The proposed independent CTC comparison is an engineering inference from these sources and the local audit. No model artifact, software dependency or dataset was downloaded; no new license was accepted. A later checkpoint choice requires verifying its actual label inventory and license. Do not infer phone labels from an ordinary character-ASR checkpoint or treat forced alignment as evidence that an omitted word was never spoken.
+
+
+## Three-repository source extraction — December 3, 2026
+
+Inspected actual source through GitHub MCP in the requested order. These are immutable snapshots, not endorsements of every upstream behavior. Only three application repositories were studied; official model metadata was read to assess the download gate. No source, weights or whole application was imported.
+
+| Upstream snapshot | Exact inspected paths | License and attribution |
+| --- | --- | --- |
+| [speechCoach](https://github.com/Melwin-2007/speechCoach/tree/7497dfaa31eecb9ba859e4f27a3a3f4ee87a5886) | `src/speechcoach/align/aligner.py`, `align/transcript.py` under the same package, `src/speechcoach/audio/io.py`, `src/speechcoach/features/frame.py`, `src/speechcoach/features/phrases.py`, `requirements-cpu.txt`, `LICENSE` | MIT; Copyright (c) 2026 SpeechCoach Team. Model license is separate. |
+| [ATAS](https://github.com/vishrutay/ATAS/tree/c916fcec9d85f00d63cbb0122c79d34797422da6) | `Running_a_Single_File/ATAS_functions.ipynb`, `Running_a_Single_File/Running_a_file.ipynb`, `Stat_csv_files/Long_short_pause_compute_functions.ipynb`, `LICENSE` | MIT; Copyright (c) 2024 vishrutay. Code cells, not stored plots, were inspected. |
+| [WhisperX](https://github.com/m-bain/whisperX/tree/8d8e43bf3698dd1df4b011c0f1a8dd1d468ae365) | `whisperx/alignment.py`, `whisperx/audio.py`, `pyproject.toml`, `LICENSE` | BSD-2-Clause; Copyright (c) 2024, Max Bain. Alignment source also attributes the TorchAudio forced-alignment tutorial. |
+
+No upstream code was copied in this checkpoint. Any later extraction must retain the applicable copyright, license conditions and disclaimer, including attribution embedded in the extracted source. Permissive application licenses do not override weight licenses.
+
+### speechCoach: useful alignment path, unacceptable fallback
+
+`audio/io.py` loads mono at 16 kHz with librosa and normalizes integrated loudness to -23 LUFS. `aligner.py` lazily loads TorchAudio MMS_FA, obtains acoustic emissions, calls `torchaudio.functional.forced_align(..., blank=0)`, merges token spans and groups them by transcript character positions. Frame positions become seconds using waveform duration divided by emission-frame count. This is transcript-constrained acoustic alignment; it cannot verify that supplied words were actually spoken.
+
+Crucial exception: low-memory detection or model-load failure invokes `_proportional_align`. That function apportions time by character count, inserts punctuation-based pauses and assigns every word confidence 0.90. The waveform only gates silent/inaudible input. This path is **not acoustic word alignment** and must never be adopted. Unsupported characters are silently skipped by the real path; unmatched words can receive 0/0 times. Keasy must retain explicit unknowns instead. The code averages returned alignment scores without probability calibration; do not display them as calibrated confidence.
+
+`features/phrases.py` defines pauses from successive aligned word edges and punctuation, with a 0.25 s grouping threshold. It is therefore not an independent silence reference. `features/frame.py` computes 20 ms centered RMS at 10 ms hops, relative dB, pitch and spectral features separately, but those features do not refine word edges in the inspected aligner.
+
+CPU requirements pin Torch/TorchAudio 2.5.1 plus a substantial scientific stack. Model residency and emission tensors dominate memory; the dependency file's wheel-size comment is not a measurement on this laptop. [Official MMS_FA documentation](https://docs.pytorch.org/audio/2.8/generated/torchaudio.pipelines.MMS_FA.html) identifies **CC-BY-NC-4.0** weights and no word-separator token. Exclude these restricted weights from the proposed Keasy path.
+
+### ATAS: independent signal benchmark, not a word aligner
+
+`detect_silence_t` scans 50 ms slices at 1 ms steps. A slice is accepted only when mean short-frame RMS is below a segment-derived threshold **and** summed zero-crossing rate is exactly zero. Accepted overlapping slices are merged. RMS is sqrt(mean(x²)); ZCR counts sign transitions. Duration filters then classify speech/pause events, with a 150 ms long/short distinction. Runner defaults include 3 s windows, 1 s threshold segments, 50 ms pause and 100 ms speech thresholds.
+
+Implementation caveats matter before a port: inner librosa frame/hop values are **25/10 samples**, not milliseconds; the slice length is hard-coded to 50 ms; the nonsilent wrapper ignores supplied duration/step overrides. The runner uses noise reduction and optional trimming. Already normalized librosa audio is divided by 32768 in the window helper and again in the segment helper used for thresholds, while detection reloads float audio. That is a static scale-consistency concern, not a reproduced upstream failure. Some classification branches disagree on equality at 150 ms.
+
+The reusable idea is independent waveform segmentation with explicit window offsets. Do not copy normalization, trim away original positions, treat zero crossings as a speech oracle, or claim 1 ms step means 1 ms accuracy. Noise, unvoiced consonants and closures need separate labels. Requires NumPy/librosa/SciPy/pydub/noisereduce for the original notebook; no acoustic model. Dense overlapping scans incur work proportional to windows times samples per window. A simplified new RMS detector would not be a faithful ATAS benchmark.
+
+### WhisperX: extract the aligner, not its application stack
+
+`alignment.py` separates an existing transcript from acoustic timing. English defaults to WAV2VEC2_ASR_BASE_960H, with a Hugging Face equivalent. It computes frame log-softmax emissions and a maximum-score trellis:
+
+`D[t+1,j] = max(D[t,j] + logP(blank,t), D[t,j-1] + logP(token[j-1],t))`.
+
+Backtracking selects a monotonic path; repeated path entries are grouped by **transcript occurrence index**, then characters are grouped into words excluding spaces. This inspected recurrence is the implementation's stay/advance alignment, not a full description of every CTC topology. It costs O(T×U) time and trellis memory for T frames and U target tokens; model inference is additional.
+
+Do not import it unchanged: blank-stay frames are attached to a token during path grouping, so resulting spans can still absorb gaps. Unknown characters can use a maximum-nonblank wildcard; missing word and sentence times can be interpolated. Those inferred boundaries cannot become verified acoustic observations in Keasy. CTC blank does not mean silence. Its English vocabulary is **characters**, despite a phoneme-oriented function description.
+
+Audio loading uses FFmpeg to mono 16 kHz. Alignment crops by segment times, then adds offsets back after frame-to-time conversion. Keasy should instead carry integer source-sample offsets and valid sample counts explicitly, avoid scaling padded regions into real duration, and retain original intervals. The full package requires Python >=3.10,<3.14 and many unrelated dependencies; do not install the entire application.
+
+### Concrete checkpoint approval candidate
+
+[facebook/wav2vec2-base-960h model card](https://huggingface.co/facebook/wav2vec2-base-960h/blob/main/README.md): Apache-2.0 metadata, English, 16 kHz. [Single safetensors weight file](https://huggingface.co/facebook/wav2vec2-base-960h/blob/main/model.safetensors): approximately **378 MB**, SHA-256 `8aa76ab2243c81747a1f832954586bc566090c83a0ac167df6f31f0fa917d74a`. Downloading all framework variants would be unnecessary. [Vocabulary](https://huggingface.co/facebook/wav2vec2-base-960h/raw/main/vocab.json) has 32 entries: letters, apostrophe, separator and special tokens, not phonemes or Hindi script.
+
+This is a prospective CPU alignment-only checkpoint, not a second transcription UI or a downloaded asset. Expected benefit: time-indexed acoustic evidence independent of Whisper attention. Improvement is unmeasured. About 378 MB of float32 weights is a lower bound on runtime storage; activations, framework, trellis and browser add memory. No peak RAM or latency has been measured. A minimal Python runner would also require CPU PyTorch, Transformers and their dependencies in an isolated compatible environment; exact platform wheel/download footprint remains unresolved. These are not currently installed. Approval is required before installation or model download.

@@ -203,3 +203,23 @@ Executed `node --test tests/local-transcription.test.mjs tests/temporal-fusion.t
 4. Freeze labels/rules before comparison. Report matched-occurrence word and phone onset/offset median, p90 and signed error; percentages within 20/50/100 ms; and coverage over **all** labeled boundaries, with unmatched/error tokens counted separately. Add phone/word error rates, repetition/fragment recall, false pause links and unresolved-link coverage. Evaluate VAD gap onset/offset/duration against independently labeled nonspeech, separately from alignment. Keep the current 250 ms association rule fixed. Compare runtime and approximate memory on the same device.
 
 For actual repetition/fragment fidelity, the existing fixtures are insufficient: before claiming success, obtain one separately consented short natural-speech take containing repetitions, a false start/incomplete word, a filler, an unvoiced consonant and a stop closure. Until then those categories are **unmeasured**, not passed. Hindi/Hinglish need language-appropriate inventories and new labels. This small experiment is a mechanism check, not population-level validation. Reject an apparent timing improvement that merely deletes difficult events or lowers coverage. No implementation starts until developer approval.
+
+
+## December 3, 2026 — extraction checkpoint, comparison blocked
+
+Inspected speechCoach, ATAS and WhisperX source at the [recorded commits](literature.md#three-repository-source-extraction--december-3-2026). Replayed existing authorized saved results through current reconciliation, timing validation and KTFE. This is a fresh deterministic **baseline replay**, not new ASR inference or an adapted-aligner experiment.
+
+| Metric | Existing Keasy | Independent CTC adaptation |
+| --- | --- | --- |
+| 6.463 s fixture | 13 recognized words, 13 valid times, 0/1 supported pause links | Not run |
+| 60 s copy stress fixture | 96 recognized words, 76 valid times, 20 raw zero-duration entries; 1/15 supported links (6.67% coverage) | Not run |
+| Correct associations / false associations | Unmeasured against manually checked reference boundaries; supported is not synonymous with correct | Not run |
+| Word-boundary error | Unmeasured; no human boundary gold set exists | Not run |
+| Inference latency | Historical saved measurements: 10.712 s short, 27.398 s long; not remeasured today | Not run |
+| Memory | Historical renderer snapshot ~1,566 MiB private; includes browser overhead, not peak/model-only | Not run |
+
+Replay commands use Node ESM imports of `reconcileWordChunks`, `inspectWordTimings`, `createTimeline` and `fusePauses`, with the two ignored `data/local-asr/*-cached.json` files, original 48 kHz decoded timeline, and saved pauses. Their hashes and the exact replay recipe remain in the preceding audit. No timestamps or tolerance constants were changed. The prior digital-zero audit remains signal-level evidence only.
+
+**Resource check:** Python module discovery found no torch, torchaudio, transformers or numpy in the active Python 3.14 environment. The default Torch checkpoint directory is absent. The inspected Hugging Face cache contains faster-whisper Base/Small recognition assets, not the proposed CTC checkpoint. Browser Whisper/Silero assets remain available, but cannot substitute for CTC emissions. WhisperX's complete package also excludes Python 3.14.
+
+**Stop reason:** the requested independent alignment test needs a new model and major dependencies. The developer explicitly requires approval before either. No download, installation, new experiment implementation or controlled iteration was performed. Human-checked word boundaries are a second evaluation prerequisite; no accuracy or speed improvement is claimed. No paid calls, model training, audio upload, agents or deployment occurred. Documentation is the only changed artifact.

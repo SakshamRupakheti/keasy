@@ -35,3 +35,8 @@ The `experiment/ktfe-timeline-2026-12-02` branch extends the documentation from 
 ## Latest investigation: acoustic precision
 
 The [independent timestamp/PCM audit](experiments.md#december-2-2026--independent-acoustic-and-timestamp-audit) separates application bookkeeping, library alignment, speech detection and recognition error. Read the [four-way architecture comparison](temporal-fusion.md#december-2-2026--acoustic-precision-investigation-proposed-not-implemented) and [four primary sources](literature.md#four-source-acoustic-precision-review--december-2-2026). The proposed boundary experiment is awaiting developer approval; the application is unchanged.
+
+
+## Latest source extraction — December 3, 2026
+
+[Three pinned upstream implementations](literature.md#three-repository-source-extraction--december-3-2026) were inspected in the requested order. [Baseline replay](experiments.md#december-3-2026--extraction-checkpoint-comparison-blocked) still gives 1/15 supported links. The [independent alignment experiment](temporal-fusion.md#december-3-2026--extraction-decision-and-resource-gate) is blocked pending approval of a new checkpoint/runtime and needs manually checked reference boundaries. No alternative was implemented or benchmarked; application behavior is unchanged.

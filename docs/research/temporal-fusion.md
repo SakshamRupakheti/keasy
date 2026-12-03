@@ -176,3 +176,16 @@ Keep the waveform, original sample clock, resampling, Silero and KTFE. Existing 
 CrisperWhisper specifically separates spaces from word tokens, excludes punctuation from its DTW cost matrix, and fine-tunes for verbatim transcription. It also redistributes short estimated pauses with a 160 ms cap. Its improvements do not prove that applying those heuristics to unchanged Base would work. We should not import its learned tokenizer or alter measured gap durations without independent evaluation. [Paper](https://arxiv.org/abs/2408.16589).
 
 **Decision:** retain the current implementation. First obtain boundary labels and resolve the suspected short-window frame-unit issue; then, only after developer approval, evaluate one suitable pretrained CTC aligner. No alternative has been installed, downloaded, trained or implemented.
+
+
+## December 3, 2026 — extraction decision and resource gate
+
+**Status: inspected and specified; no alternative implemented.** See the [pinned source analysis](literature.md#three-repository-source-extraction--december-3-2026). The smallest promising component is independent CTC emissions plus transcript-constrained monotonic alignment, retaining Whisper Base for recognition and Silero for independent pause detection. Neither existing Whisper weights nor Silero's speech probabilities supply the needed character emission head.
+
+For the one proposed isolated experiment, accept the frozen recognized transcript, never the displayed reading passage. Keep occurrence IDs for repetitions. Represent unsupported, omitted or disputed boundaries as unknown; do not silently delete unsupported characters, interpolate times, invent proportional durations, or label blank spans as silence. Keep original PCM and sample offsets, and pass separately labeled acoustic boundaries to unchanged KTFE. Preserve the existing 80/250 ms rules. Retain raw character emissions/path evidence to inspect blank absorption rather than assuming a Viterbi span is a phone extent.
+
+ATAS can inform an independent pause audit, but implementing it now would consume the one experiment without supplying independent word timing. Its source also needs scale/units controls. We therefore stop at the requested resource gate instead of substituting a different benchmark for the central alignment test.
+
+After approval: evaluate the short existing fixture first, using manually checked word/gap boundary ranges frozen before comparison. Compare unchanged Whisper timing with independent alignment on the same recognized words; use a separately verified transcript only as a labeled diagnostic control. Reuse the 60 s copy stress case after the short case, without counting copies as independent speakers. Measure matched-occurrence onset/offset error, reference coverage, correct links, false links, unresolved links, wall time and process peak memory. Do not claim phoneme accuracy from this character checkpoint. Human-checked labels are still needed; source zeros alone are not phoneme labels.
+
+No package, model, production code, UI, fusion threshold or deployment changed. The approval candidate and resource uncertainty are recorded in literature; no CPU/GPU fit guarantee is implied by model file size.
