@@ -1,5 +1,13 @@
 # Research history and communication
 
+## December 11, 2026: mandatory bidirectional localization extension
+
+**Developer instruction:** preceding and following word identities, interruptions inside words, repetitions and partial words are required. Compare Whisper, standard CTC and Amann-style modified CTC with a fixed acoustic detector and manually verified references. Validate acoustics first; stop before downloading any essential additional model. This extends E01 and retains the two-iteration/zero-dollar constraints.
+
+**Codex findings:** the first acoustic comparison remains useful but does not establish real-speech accuracy. No manual speech-boundary labels or cached CTC model/runtime were found in the targeted local resources. Amann's source applies a separator-state blank-score floor in both trellis and traceback; it does not recover omitted word identity or establish silence. The existing matcher already refuses explicit untimed entries, but cannot detect omitted words and does not report independent side evidence. No code or matching tolerance was changed.
+
+**Checkpoint:** [extended acceptance contract and resource gate](e01-acoustic-pauses.md#mandatory-extension-bidirectional-localization-december-11-2026) saved. Model sizes, licenses, language/phone limitations and computational requirements are disclosed before download. A/B/C accuracy is unmeasured. Extended E01 remains blocked, not successful; no second implementation iteration, E02, paid call, model installation, merge or deployment.
+
 ## December 11, 2026: developer authorizes E01 acoustic experiment
 
 **Saksham Rupakheti's directive, summarized:** investigate ATAS-inspired mathematical evidence alongside Silero, use existing local assets, preserve original sample time and production defaults, compare identical inputs, distinguish agreement from accuracy, and stop after one bounded experiment. No model downloads, training, paid calls, deployment or E02 without approval.

@@ -1,6 +1,6 @@
 # E01: Acoustic pause detection
 
-Date: December 11, 2026. Status: **implemented and compared; stopped**.
+Date: December 11, 2026. Status: **acoustic comparison completed; extended bidirectional-localization experiment blocked, not successful**.
 Orchestrator: Saksham Rupakheti. Implementation and evaluation: Codex.
 Branch: `experiment/e01-acoustic-pauses`, forked from clean KTFE commit
 `7d6bd669f2521c63652bbb706e0186b495b224b8` on
@@ -161,6 +161,79 @@ The runner requires the authorized local WAV at the path above; it fails explici
 
 Checks: 31 focused tests passed; all **77** repository tests passed; build passed. Seven new tests cover edge exclusion, 40/50 ms discrimination, contradictory features, a 22.05 kHz seam and drift check, short-event uncertainty, short/invalid input, and scoring semantics. Existing API tests use mocks, not paid provider calls. No existing tests failed; detector failure cases above are retained findings, not hidden by the passing test suite.
 
-## E02 recommendation, approval required
+## Mandatory extension: bidirectional localization (December 11, 2026)
+
+This later developer instruction extends **E01**, not E02. Success now requires independently supported preceding and following words, within-word interruptions, repetitions and partial words. Detection alone does not satisfy it. The first-run results above remain unchanged historical evidence; they do not validate the experimental detector for real speech.
+
+### Acoustic validation gate
+
+The E01 RMS/ZCR variant fails under additive noise and accepts a low DC plateau. Its generated-signal tests cannot establish human-speech pause accuracy. Existing Silero is a usable baseline, **not a manually validated reference**. No human-verified pause/word/phoneme annotations were found in the existing local fixture inventory; research records explicitly identify this omission. Therefore the required acoustic validation is not complete and linguistic localization has not been run.
+
+Before A/B/C comparison, review authorized original PCM against independently annotated pause start/end ranges, including noise, low volume, unvoiced sounds and closures. Record annotator/review provenance and unresolved boundaries; an AI-generated or ASR-derived label is not human reference truth. Keep Silero's existing 0.5/0.35, 100 ms confirmation, 96 ms activity and 300 ms pause settings fixed for that validation. Do not repair gaps with ASR timestamps. If validation fails, record failure within the remaining iteration budget rather than silently switching detectors. Only after validation may those frozen pause intervals be used for all three alignment arms.
+
+### Amann method: inspected, not implemented
+
+[Amann et al., *Augmenting Automatic Speech Recognition Models with Disfluency Detection*, §2.2.2](https://arxiv.org/html/2409.10177v1#S2.SS2.SSS2), changes the stay score at word-separator states: floor the blank log score with a constant. This allows alignment gaps to retain omitted speech rather than stretching neighboring words over it. Too large a floor can shrink words. Their separate gap classifier distinguishes speech-containing gaps from silence; the alignment modification alone does not. No published accuracy is a Keasy result.
+
+Inspected source snapshot: [`Robin-Amann/bachelor-thesis@6c65b1b54b760bfee8d9a20f422df14cf0f55471`](https://github.com/Robin-Amann/bachelor-thesis/tree/6c65b1b54b760bfee8d9a20f422df14cf0f55471).
+
+- [`tasks/audio_transcript_alignment/ctc.py`](https://github.com/Robin-Amann/bachelor-thesis/blob/6c65b1b54b760bfee8d9a20f422df14cf0f55471/tasks/audio_transcript_alignment/ctc.py): `get_emission` uses TorchAudio `WAV2VEC2_ASR_BASE_960H` and log-softmax. `get_trellis` and `backtrack` both apply `max(logP(blank), c_log)` on separator states. Parameter zero is a sentinel for **unmodified** mode, not an actual log-probability floor of zero. A future implementation must explicitly separate mode from constant. `merge_repeats` groups token occurrence indices; `merge_words` uses `|`. The leading token is assumed to be a separator. These implementation contracts need tests before adaptation.
+- [`tasks/audio_transcript_alignment/audio_transcript_alignment_custom.py`](https://github.com/Robin-Amann/bachelor-thesis/blob/6c65b1b54b760bfee8d9a20f422df14cf0f55471/tasks/audio_transcript_alignment/audio_transcript_alignment_custom.py): prefixes/suffixes separators and simplifies text, deleting entries that simplify to empty. It scales frame indices by waveform-length/frame-count and returns crop-local times. Its failure branch attempts equally spaced timings (with a local-list assignment issue). Keasy must not copy text deletion, guessed timings or crop-local timestamp assumptions. Preserve original occurrences and explicit source offsets; failed alignment stays unknown.
+- Repository metadata reports `license: null`; no license file was found in the inspected tree. No source was copied. A later implementation can independently implement the published mathematical idea with attribution; public visibility is not permission to copy this repository's code. Model licensing is separate.
+
+Planned controlled recurrence, in log space, for the paper's stay/advance topology:
+
+```text
+q(t,j) = max(logP(blank,t), c_log) if modified AND state j is separator
+         logP(blank,t)           otherwise
+D(t+1,j) = max(D(t,j) + q(t,j), D(t,j-1) + logP(label_j,t))
+```
+
+Both forward and traceback must use the same rule and frame indexing. Compare standard and modified paths using identical CTC emissions, transcript occurrences and sample mapping. Do not reinterpret blank runs or separator spans as acoustic silence. Preserve unassigned spans as unknown/untranscribed candidates; their lexical identities remain unknown. A parameter is to be fixed before evaluation, not swept to improve link coverage. No classifier training or gap classifier download is authorized.
+
+### Required association and evaluation contract
+
+All coordinates remain original half-open PCM sample intervals with explicit resampling/chunk offsets. For pause `[s,e]`, retain left endpoint estimate `b` and right endpoint estimate `a` independently, with `d_left = abs(s-b)` and `d_right = abs(e-a)` in samples and milliseconds. A missing estimate produces null, never zero. Keep signed differences as diagnostics as well. Detector/word disagreement is **not** reference timing error: also measure each edge against the verified annotation separately.
+
+Each side needs its own occurrence ID, estimated endpoint, evidence source and unresolved reason. Repeated spellings are distinct occurrences. If only one side is supported, retain that side but mark the pair unresolved. Never advance across an omitted/untimed occurrence, unsupported speech span, or ambiguous repeated occurrence to create adjacency. Within-word interruptions need independently supported sound spans on both sides with the same lexical occurrence; a pause overlapping a Whisper word is insufficient. Partial words stay partial and uncertain, not expanded to a guessed complete word.
+
+The existing `public/fusion.js` already refuses to skip explicit untimed transcript entries, but it cannot discover ASR-omitted words and emits a joint pair status. Its 80/250 ms rules remain unchanged; it does not yet meet this extension's independent-side/phone-evidence contract.
+
+Evaluation must use the same fixed detector and actual local Whisper transcript for A (Whisper times), B (standard CTC), and C (modified CTC). An additional verified-verbatim transcript run can isolate alignment error from ASR omissions, but must be labeled an oracle control, never the product result. Do not force the displayed reading passage onto the recording.
+
+| Metric | Required denominator / rule |
+| --- | --- |
+| Left/right word accuracy | Correct occurrence identities on that side divided by all reference-evaluable pause sides; unresolved counts as not correct. Also report boundary agreement separately. |
+| Both-word accuracy | Both occurrences correct divided by all reference-evaluable pairs, including unresolved pairs in the denominator. |
+| Coverage | Supported left sides, right sides and complete pairs reported separately over all eligible references. Exclusions/ambiguous labels remain visible. |
+| Incorrect association rate | Incorrect asserted pairs / all asserted pairs; also retain each side's error rate. Undefined if nothing is asserted. |
+| Word-boundary error | Absolute and signed left-end/right-start error against annotations, conditional on correct identities; include support counts and boundary-range uncertainty. |
+| Pause-duration error | Detected duration minus reference duration, MAE and signed error; identical across A/B/C because the detector is fixed. |
+| Missed repetitions / partial words | Separate counts and miss rates by annotated occurrence, including ASR omissions, missing alignments and incorrect completions. No repeated-copy fixture is a substitute for annotated natural disfluency. |
+| Within-word localization | Separate supported/incorrect/unknown counts and phone-boundary errors; spelling labels and character timestamps do not qualify as phonemes. |
+| Computational cost | Emission inference time, each alignment time, ASR time, process memory and known tensor/trellis allocations. Reuse emissions for a fair B/C comparison. |
+
+### Resource gate and concrete download candidates
+
+Local recheck: repository has no CTC checkpoint or manual annotation artifact; the inspected Hugging Face hub contains only faster-whisper Base/Small. The default Torch checkpoint directory is absent. Active Python 3.14 has no torch, torchaudio, transformers or NumPy. Installed JavaScript Transformers.js/ORT and cached Whisper/Silero do not supply CTC acoustic emissions. No assets were downloaded or dependencies installed.
+
+| Candidate, not downloaded | License / size / language | Expected benefit and cost |
+| --- | --- | --- |
+| [`facebook/wav2vec2-base-960h`](https://huggingface.co/facebook/wav2vec2-base-960h/blob/main/README.md), same family used by Amann | Apache-2.0; one [safetensors file, 378 MB](https://huggingface.co/facebook/wav2vec2-base-960h/blob/main/model.safetensors), SHA-256 `8aa76ab2243c81747a1f832954586bc566090c83a0ac167df6f31f0fa917d74a`; English, 16 kHz, 32 character/special labels | Smallest scoped candidate for B/C **English word alignment**, not phones or Hindi/Hinglish. CPU inference is possible; roughly 378 MB of float weights plus activations/runtime/trellis. A CPU PyTorch/Transformers environment and token/config assets are additional downloads whose exact footprint is not yet resolved. |
+| [`facebook/wav2vec2-lv-60-espeak-cv-ft`](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft/raw/main/README.md), phone-capable alternative for later selection | Apache-2.0; [PyTorch weights 1.26 GB](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft/tree/main); 16 kHz; multilingual phonetic labels. Tokenizer defaults to `en-us`/eSpeak. Model card does not establish Hindi/Hinglish acceptance. | Phones need pronunciation/word grouping and verification. At least about 1.26 GB float weights plus substantial runtime/activation storage; CPU runtime and possibly phonemizer dependencies needed. No peak-memory or speed measurement exists on this 8 GB laptop; 4 GB VRAM fit is not assumed. Not approved as a second concurrent engine. |
+
+These are **alternatives for an approval decision**, not authorization to download both. The smaller checkpoint cannot satisfy the full phoneme/within-word acceptance requirement. The larger one is not a drop-in reproduction of Amann's character/separator setup. No claim is made that either resolves partial words without additional evidence. For the smaller model, configured convolution strides multiply to 320 samples (20 ms at 16 kHz); that is representation spacing, not measured endpoint precision. A float32 trellis costs about `4*T*U` bytes for T emission frames and U transcript states, excluding backtrace, model and activations. Use original offsets and exact feature geometry, not duration stretching.
+
+### Actual comparison status and stopping point
+
+| Arm | Available evidence | Missing acceptance evidence |
+| --- | --- | --- |
+| A: Whisper | Historical cached short/60 s results: 0/1 and 1/15 supported pairs; no new ASR run after the acoustic gate failed | All human-reference left/right/both-word accuracy, phone/partial-word metrics and timing accuracy remain unmeasured |
+| B: standard CTC | Source/method inspected | No cached CTC model/runtime; not run |
+| C: modified CTC | Paper and actual trellis/backtrace inspected | Same resource gate; not run; no claimed recovery of omitted words |
+
+One E01 implementation iteration has been used. This extension performed inspection/documentation only and used no further implementation iteration. The acoustic validation gate, missing alignment model/runtime, and absent manual reference annotations prevent the requested success demonstration. Per the developer's explicit download stop rule, stop before downloading. Required next decisions: provide/produce human-verified annotations for authorized recordings, and approve a specific model plus local runtime footprint if proceeding. Detector and tolerance settings stay frozen; no E02, training, paid calls, deployment or main merge.
+
+## Earlier E02 recommendation (superseded in scope by the E01 extension)
 
 Revise toward **auxiliary boundary evidence**, not a new production detector. First obtain manually checked speech/noise/unvoiced boundary annotations on authorized recordings and define how uncertainty should be combined with Silero. A later controlled noise-floor/spectral-gating study would need its own approved scope and dependency review. Do not infer word associations from E01 or widen fusion tolerances. No E02 code, model download, training, merge, or deployment was performed.

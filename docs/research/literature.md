@@ -1,5 +1,9 @@
 # Literature map
 
+## Bidirectional localization: Amann inspection, December 11, 2026
+
+The [E01 extension](e01-acoustic-pauses.md#amann-method-inspected-not-implemented) records Amann et al. (arXiv:2409.10177v1), exact source snapshot `6c65b1b54b760bfee8d9a20f422df14cf0f55471`, separator-state blank-score flooring in forward/backtrace, and preprocessing/timeline pitfalls. No license was found for upstream source, so no code was copied. Official model cards distinguish the 378 MB English character checkpoint from a 1.26 GB multilingual phone checkpoint; neither is cached or approved for download. A CTC blank, an alignment gap, an acoustic pause, and unrecognized speech remain distinct concepts.
+
 ## E01 source follow-up: December 11, 2026
 
 The [E01 record](e01-acoustic-pauses.md#source-inspection-and-attribution) adds the requested ATAS paper, Xu et al. scoping review, and De Jong/Bosker threshold study to the pinned ATAS notebook inspection. It records paper/code differences, exact functions and license, and the deliberate omission of unavailable spectral gating. This ATAS-inspired implementation does not reproduce the full upstream algorithm. The upstream MIT notice is retained with the isolated experiment.
