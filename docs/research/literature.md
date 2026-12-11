@@ -1,5 +1,9 @@
 # Literature map
 
+## E01 source follow-up: December 11, 2026
+
+The [E01 record](e01-acoustic-pauses.md#source-inspection-and-attribution) adds the requested ATAS paper, Xu et al. scoping review, and De Jong/Bosker threshold study to the pinned ATAS notebook inspection. It records paper/code differences, exact functions and license, and the deliberate omission of unavailable spectral gating. This ATAS-inspired implementation does not reproduce the full upstream algorithm. The upstream MIT notice is retained with the isolated experiment.
+
 Initial reading list from the November 15 discussion. These are research leads rather than proof that Keasy's hypothesis succeeds. Titles and dates are retained from the discussion; bibliographic details should be independently verified before formal publication.
 
 | Work | Relevance |

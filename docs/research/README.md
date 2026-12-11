@@ -2,7 +2,7 @@
 
 **Research direction:** disfluency-aware, real-time speaking practice.  
 **Current milestone:** associate acoustic pauses with the exact surrounding spoken words.  
-**Status:** first bounded prototype implemented and checked on deterministic fixtures plus cached-model browser tests (2026-12-02); not a validated clinical tool.
+**Status:** E01 acoustic pause comparison completed (2026-12-11); experimental auxiliary evidence needs revision. Not a validated clinical tool.
 
 | Explore | Purpose |
 | --- | --- |
@@ -10,6 +10,7 @@
 | [Temporal fusion design](temporal-fusion.md) | Architecture, math, uncertainty and implementation brief |
 | [Experimental protocol](experiments.md) | Baselines, fixtures, metrics and evaluation |
 | [Literature map](literature.md) | Reading list and scope of prior art |
+| [E01: acoustic pause detection](e01-acoustic-pauses.md) | Completed ATAS-inspired versus cached Silero comparison; reproducible results and limitations |
 | [Existing implementation](../../README.md) | Current architecture, setup and recorded verification |
 
 ## Research questions
@@ -28,6 +29,8 @@ Use four distinct labels: **hypothesis**, **proposed**, **implemented**, and **v
 Every material change should include the date, motivation, decision, alternatives, code or commit reference, test evidence and remaining uncertainty. Append project-relevant communication to the history as clearly attributed excerpts or summaries. Do not invent missing chat records. Keep raw transcripts and recordings out of Git unless explicitly authorized and appropriately protected.
 
 ## Current experiment
+
+**December 11, 2026:** [E01](e01-acoustic-pauses.md) is complete on `experiment/e01-acoustic-pauses`, forked from KTFE. Twelve common-input cases show useful clean-signal evidence but failure under added noise. Recommendation: revise as auxiliary evidence; do not replace Silero. Production behavior is unchanged; E02 requires approval. Earlier milestones below are historical.
 
 The `experiment/ktfe-timeline-2026-12-02` branch extends the documentation from [PR #1](https://github.com/SakshamRupakheti/keasy/pull/1). Read the [implemented contract](temporal-fusion.md#implemented-prototype--2026-12-02) and [results](experiments.md#december-2-2026--bounded-prototype-results). Original proposals and communication remain below their historical headings. No main merge or deployment is part of this milestone.
 

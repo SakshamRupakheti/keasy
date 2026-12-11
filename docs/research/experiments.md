@@ -1,5 +1,9 @@
 # Experimental protocol
 
+## December 11, 2026: E01 completed
+
+The bounded [acoustic pause experiment](e01-acoustic-pauses.md) compares actual cached Silero v6 with one ATAS-inspired RMS/ZCR implementation on twelve identical-input recordings/signals. [Frozen numeric results](e01-results.json) separate synthetic signal-absence metrics from unannotated speech agreement. No new model or dependency, production change, or deployment. All 77 tests and the build passed. Recommendation: revise the auxiliary approach; E02 has not begun. Historical protocols and results follow.
+
 **Status:** original protocol retained; the bounded December 2 run below is executed. Unlisted comparisons remain planned.
 
 ## Baselines and comparisons

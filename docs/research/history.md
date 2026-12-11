@@ -1,5 +1,13 @@
 # Research history and communication
 
+## December 11, 2026: developer authorizes E01 acoustic experiment
+
+**Saksham Rupakheti's directive, summarized:** investigate ATAS-inspired mathematical evidence alongside Silero, use existing local assets, preserve original sample time and production defaults, compare identical inputs, distinguish agreement from accuracy, and stop after one bounded experiment. No model downloads, training, paid calls, deployment or E02 without approval.
+
+**Codex implementation and findings:** one isolated RMS/ZCR diagnostic plus an actual cached Silero runner, twelve cases, and retained raw candidates. Clean/quiet speech each produced one gap with both methods; repeated speech produced five. Added noise retained one Silero gap but no experimental gap. Synthetic cases exposed a DC false candidate and short-event filtering sensitivity. No human speech reference annotations were available, so no speech accuracy claim is made. See [E01 methods and results](e01-acoustic-pauses.md).
+
+**Decision:** revise as auxiliary evidence; do not replace the production detector. Existing defaults, Whisper and temporal fusion remain unchanged. Seven new tests and all existing checks passed (77 tests total, build passed). Work is isolated on `experiment/e01-acoustic-pauses`; no main merge or E02 implementation.
+
 Curated on 2026-12-02 from available project conversation. This is not a complete verbatim export. Developer quotations below are from supplied messages; assistant entries are summaries.
 
 ## November 15, 2026
