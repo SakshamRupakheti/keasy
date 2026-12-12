@@ -2,7 +2,7 @@
 
 **Research direction:** disfluency-aware, real-time speaking practice.  
 **Current milestone:** associate acoustic pauses with the exact surrounding spoken words.  
-**Status:** E01 acoustic comparison is recorded; mandatory bidirectional localization is blocked by acoustic validation, missing reference annotations and a CTC model/runtime (2026-12-11). Extended E01 is not successful. Not a validated clinical tool.
+**Status:** E01's approved phoneme model/runtime are prepared; human acoustic review is pending and A/B/C has not run (2026-12-11). Extended E01 is not successful. Not a validated clinical tool.
 
 | Explore | Purpose |
 | --- | --- |
@@ -29,6 +29,8 @@ Use four distinct labels: **hypothesis**, **proposed**, **implemented**, and **v
 Every material change should include the date, motivation, decision, alternatives, code or commit reference, test evidence and remaining uncertainty. Append project-relevant communication to the history as clearly attributed excerpts or summaries. Do not invent missing chat records. Keep raw transcripts and recordings out of Git unless explicitly authorized and appropriately protected.
 
 ## Current experiment
+
+**Latest checkpoint:** the developer approved the 1.26 GB phoneme model and local dependencies. Download/checksum, CPU runtime and offline tokenizer checks passed. The [local human review page and memory constraint](e01-acoustic-pauses.md#approved-local-phoneme-setup-and-review-checkpoint) are documented. No acoustic acceptance or linguistic accuracy is claimed. The earlier blocked-state record below is historical.
 
 **December 11, 2026:** [E01](e01-acoustic-pauses.md) remains on `experiment/e01-acoustic-pauses`. Its acoustic comparison is complete, but the developer now requires [bidirectional localization](e01-acoustic-pauses.md#mandatory-extension-bidirectional-localization-december-11-2026) within E01. That extension is blocked, not validated: no manual reference labels or cached CTC model/runtime are available. Amann's method and download candidates are documented. No new model, production change, deployment or E02 work occurred. Earlier milestones below are historical.
 

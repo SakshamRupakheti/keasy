@@ -1,6 +1,6 @@
 # E01: Acoustic pause detection
 
-Date: December 11, 2026. Status: **acoustic comparison completed; extended bidirectional-localization experiment blocked, not successful**.
+Date: December 11, 2026. Status: **approved phoneme model and runtime prepared; human acoustic review pending; A/B/C not yet run**.
 Orchestrator: Saksham Rupakheti. Implementation and evaluation: Codex.
 Branch: `experiment/e01-acoustic-pauses`, forked from clean KTFE commit
 `7d6bd669f2521c63652bbb706e0186b495b224b8` on
@@ -233,6 +233,36 @@ These are **alternatives for an approval decision**, not authorization to downlo
 | C: modified CTC | Paper and actual trellis/backtrace inspected | Same resource gate; not run; no claimed recovery of omitted words |
 
 One E01 implementation iteration has been used. This extension performed inspection/documentation only and used no further implementation iteration. The acoustic validation gate, missing alignment model/runtime, and absent manual reference annotations prevent the requested success demonstration. Per the developer's explicit download stop rule, stop before downloading. Required next decisions: provide/produce human-verified annotations for authorized recordings, and approve a specific model plus local runtime footprint if proceeding. Detector and tolerance settings stay frozen; no E02, training, paid calls, deployment or main merge.
+
+## Approved local phoneme setup and review checkpoint
+
+**Later authorization:** the developer approved the 1.26 GB phoneme checkpoint and required local dependencies, keeping acoustic validation before A/B/C inference, $0, experimental isolation and no deployment/main merge. The developer also agreed to perform a short human reference review. This supersedes the download-approval blocker above, but does not create reference annotations or validate a detector.
+
+Prepared on the same experimental branch:
+
+- [`download_phoneme.py`](../../experiments/e01/download_phoneme.py) downloads only the approved model's seven files. Revision `ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4`; actual weights **1,263,535,127 bytes**, SHA-256 `3173bde9e9ce490fa0f989e413c42f25bc1820c020adc1e6b9b87025b3cfcc5e`. Download and checksum verification completed. The model card and per-file manifest are retained in ignored `data/e01/phoneme-model/`. No model has been loaded for audio inference.
+- An isolated Python 3.14 environment is installed under ignored `data/e01/python/`. Direct requirements: CPU-only torch 2.15.0+cpu, Transformers 4.57.6, NumPy 2.5.5, psutil 7.2.2 and phonemizer 3.3.0. The initially selected NumPy 2.4.0 was flagged as yanked by PyPI and replaced before use. `pip check` passes. Torch/Transformers/model-class imports pass; CUDA is disabled in this environment.
+- Native eSpeak NG 1.52.0 was downloaded from the [official release](https://github.com/espeak-ng/espeak-ng/releases/tag/1.52.0) and administratively extracted into ignored `data/e01/espeak/`, not installed system-wide. MSI SHA-256 `7f673c709ea5dd579d3b5ebb98688cc575328a6ab7438d2bc405b88cedaeafb9`. Phonemizer/eSpeak are external GPL-licensed runtime dependencies, not vendored source or production integration; original package notices remain installed. The approved model card declares Apache-2.0.
+- Offline tokenizer smoke check passed: `test` maps to token IDs `[6,14,5,6]`. The model has **392 labels, no `|`/space token, and `word_delimiter_token=None`**. A later B/C comparison needs explicit transcript-occurrence/word-boundary states; it cannot assume a learned separator emission or claim an exact character-model reproduction. No G2P output is acoustic evidence.
+- [`review-server.mjs`](../../experiments/e01/review-server.mjs) and [`review.html`](../../experiments/e01/review.html) provide a localhost-only original-PCM waveform/audio review at `http://127.0.0.1:4175/`. The user can audition either boundary, zoom, correct times, enter uncertainty and independently enter neighboring words. Submission requires a reviewed checkbox, explicit verdict and same-origin session token. Only user-submitted reviews are saved to ignored `data/e01/human-reference.json`. The assistant has not submitted a review.
+
+Review scope is one central gap of the existing generated English recording, with initial markers at source samples **42092–85873**, taken from the exact-zero audit. They are proposals, not gold. Provenance explicitly records that review is not blind; this is not natural-speaker, phone-boundary, repetition or partial-word validation. Existing frozen detector outputs remain unchanged.
+
+Reproduction after installed dependencies:
+
+```powershell
+node experiments/e01/review-server.mjs
+# Open http://127.0.0.1:4175/ and have the human reviewer save the reference.
+data/e01/python/Scripts/python.exe -m pip check
+# Download is already complete; this command verifies/reuses existing files:
+data/e01/python/Scripts/python.exe experiments/e01/download_phoneme.py
+```
+
+The isolated CPU environment is created with `python -m venv data/e01/python`. Install the pinned torch wheel from `https://download.pytorch.org/whl/cpu` first, then [`requirements-cpu.txt`](../../experiments/e01/requirements-cpu.txt). Complete installed versions are in ignored `data/e01/environment-freeze.txt`. For tokenizer use, point `PHONEMIZER_ESPEAK_LIBRARY` to the extracted `libespeak-ng.dll`, `ESPEAK_DATA_PATH` to its `espeak-ng-data` folder, and set `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`. No second model or GPU runtime was installed.
+
+Checks performed: review server and inline JavaScript syntax checks; actual browser page load and start-boundary zoom; original sample indices visible; no review submitted; package consistency and offline tokenizer smoke test; exact model checksum. A sandbox server was unreachable from the host browser, so the local-only server was restarted outside the sandbox and verified reachable. Production code and defaults remain untouched.
+
+**Resource checkpoint:** available physical memory ranged from 424 to 837 MiB on a 7,365 MiB usable system during setup. Inference was deliberately not started under that constraint. This is not evidence of a model failure or measured inference footprint. Recheck available memory after unused applications are closed; do not kill user applications or silently switch to cloud compute. Human review is still required before acoustic validation and the A/B/C comparison. This setup consumes no model-comparison iteration; E01's one completed detector iteration remains recorded, with at most one controlled refinement remaining.
 
 ## Earlier E02 recommendation (superseded in scope by the E01 extension)
 

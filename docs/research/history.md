@@ -1,5 +1,11 @@
 # Research history and communication
 
+## December 11, 2026: phoneme model approved; human review prepared
+
+**Developer authorization:** use the 1.26 GB phoneme model and required dependencies locally for free; validate acoustic boundaries first, then compare A/B/C on the experimental branch, without deployment or main merge. The developer answered yes to reviewing a short audio clip and proposed boundaries.
+
+**Actual checkpoint:** pinned model downloaded and hash-verified, isolated CPU environment installed, offline tokenizer smoke test passed. A localhost-only waveform/audio reference review is ready; no user reference has yet been submitted. Available RAM was only 424–837 MiB during setup, so no large-model inference was attempted. The phone vocabulary has no word separator, which needs explicit handling in the forthcoming comparison. [Details](e01-acoustic-pauses.md#approved-local-phoneme-setup-and-review-checkpoint). No model result, reference label, or success claim was fabricated.
+
 ## December 11, 2026: mandatory bidirectional localization extension
 
 **Developer instruction:** preceding and following word identities, interruptions inside words, repetitions and partial words are required. Compare Whisper, standard CTC and Amann-style modified CTC with a fixed acoustic detector and manually verified references. Validate acoustics first; stop before downloading any essential additional model. This extends E01 and retains the two-iteration/zero-dollar constraints.
