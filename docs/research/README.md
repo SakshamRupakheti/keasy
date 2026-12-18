@@ -6,6 +6,9 @@
 
 | Explore | Purpose |
 | --- | --- |
+| [Clarity Engine V1 test record (PDF)](Keasy_Clarity_Engine_V1_Test_Record.pdf) | Engineering design, measured phone agreement, scoring coverage and original prompt |
+| [Articulation map and test record (PDF)](Keasy_Articulation_Map_Test_Record.pdf) | Hindi and Nepali reference map with the separate English test results |
+| [Clarity V1 test figure](clarity-v1-results.svg) · [Engineering prompt](clarity-v1-prompt.txt) | [Test inputs, limitations and reproduction steps](experiments.md#clarity-v1-acceptance) |
 | [Research history](history.md) | Project discussions, origin of the hypothesis and decisions |
 | [Temporal fusion design](temporal-fusion.md) | Architecture, math, uncertainty and implementation brief |
 | [Experimental protocol](experiments.md) | Baselines, fixtures, metrics and evaluation |
