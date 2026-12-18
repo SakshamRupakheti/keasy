@@ -236,6 +236,27 @@ Start point `a167645`. Question: can the approved phone model supply independent
 
 ### Evidence from local inference
 
+**Measured phone agreement.** The saved FFmpeg runs at `8b58243` matched **68/69 (98.55%)** target phones in the public clip and **42/44 (95.45%)** in the synthetic clip. Each had substitutions only, so the raw match fraction equals 1 minus PER here. The targets came from the selected dictionary variants. No independent listeners annotated the actual sounds. These figures cannot establish real-world pronunciation accuracy.
+
+![In the public clip 27 phones were scored, 41 more matched but were withheld and one differed. All 44 synthetic phones were withheld, including two differences.](clarity-v1-results.svg)
+
+**Figure 1.** The app's 100% score uses the 27 included phones. Read it alongside 39.13% coverage. The public sample informed the refinement and the synthetic target was unconfirmed, so the two clips should be reported separately.
+
+### Engineering prompt and test references
+
+[Original developer prompt, all 13 sections](clarity-v1-prompt.txt) · [Audio test source](../../tests/clarity-audio.mjs)
+
+The prompt specified the engineering work. The acoustic model received audio alone. The comparison stage used these texts, with capitalization and punctuation preserved from the test inputs.
+
+- **Public clip, fixed script**
+  “And so my fellow Americans ask not what your country can do for you ask what you can do for your country”
+- **Generated clip, unconfirmed saved transcript**
+  “This is a speaking practice test. After the pause I will keep speaking.”
+
+The prompt's “ship” and “sip” example was illustrative. The measured differences were the first vowel in “Americans” (/ə/ → /ɐ/, 1.640 to 1.665 s), “a” (/eɪ/ → /ɐ/, 0.440 to 0.465 s) and the vowel in “pause” (/ɔː/ → /ɑː/, 4.440 to 4.465 s). Times mark model emissions. A phonetic variant can differ from a dictionary target without indicating a speaker error.
+
+### Run details
+
 Run [the audio check](../../tests/clarity-audio.mjs) from the repo root. It decodes authorized files with FFmpeg, uses the existing one-thread WASM Silero model, then posts the original untrimmed 16 kHz representation to a temporary loopback server. The model runs on CPU with two Torch threads. The public human speech recording uses the known sentence as the experimenter's target. No human phonetic labels were provided. The generated recording uses a previously saved Whisper transcript as an unconfirmed hypothesis. Neither is independently annotated ground truth.
 
 | Input | Silero islands | Observed tokens | Matches / S / D / I | Raw PER | Scored weight | Agreement on covered phones | Inference / worker | Peak working set |

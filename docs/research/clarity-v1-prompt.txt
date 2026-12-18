@@ -1,0 +1,455 @@
+You are a senior speech AI engineer specializing in computational
+phonetics, digital signal processing, machine learning, and acoustic
+modeling.
+
+PROJECT: KEASY
+FEATURE: Speech Clarity Engine V1
+
+Read the attached Keasy_Clarity_Engine_V1.pdf completely before
+implementing anything. Treat it as the primary engineering
+specification.
+
+First inspect the existing repository, architecture, dependencies,
+audio processing pipeline, and pause detection engine.
+
+Implement this feature within the existing architecture without
+breaking existing functionality.
+
+============================================================
+1. CORE OBJECTIVE
+============================================================
+
+Build an audio-native speech clarity engine capable of:
+
+- Breaking speech into its smallest identifiable phonetic units.
+- Reconstructing candidate words without LLM prediction.
+- Independently predicting the intended words using context.
+- Comparing observed and expected phonemes mathematically.
+- Identifying exactly where pronunciation mismatches occur.
+- Explaining how to produce the intended sound.
+- Tracking improvement across recordings.
+
+The acoustic analysis must remain independent of contextual
+language prediction.
+
+============================================================
+2. SYSTEM ARCHITECTURE
+============================================================
+
+                    RAW AUDIO
+                        |
+              Audio preprocessing
+                        |
+             +----------+----------+
+             |                     |
+      ACOUSTIC BRANCH       CONTEXTUAL BRANCH
+             |                     |
+      Feature extraction     Speech recognition
+             |                     |
+      Phoneme detection      Intended word prediction
+             |                     |
+      Raw IPA sequence       Expected IPA sequence
+             |                     |
+      Word reconstruction          |
+             |                     |
+             +----------+----------+
+                        |
+               Phoneme alignment
+                        |
+              Mathematical comparison
+                        |
+              Mismatch localization
+                        |
+              Confidence validation
+                        |
+              Articulation feedback
+                        |
+                Progress tracking
+
+============================================================
+3. ACOUSTIC BRANCH
+============================================================
+
+Implement a phoneme recognition pipeline without an external
+language model, LLM, autocorrection or contextual word prediction.
+
+Evaluate appropriate pretrained acoustic models, including
+phoneme-trained Wav2Vec2 or equivalent CTC models.
+
+Extract and preserve:
+
+- Raw waveform
+- Log-Mel spectrogram
+- MFCCs
+- Fundamental frequency (F0)
+- Formant frequencies (F1, F2, F3)
+- RMS energy
+- Spectral centroid
+- Spectral bandwidth
+- Zero-crossing rate
+- Voice onset time where applicable
+- Phoneme duration
+- Frication duration
+- Voicing probability
+- Acoustic confidence
+- Start and end timestamps
+
+Use the features relevant to each individual sound.
+
+Preserve the original audio and its timing. Maintain a separate
+processed audio representation when necessary.
+
+Implement greedy CTC decoding as a baseline:
+
+P_t(k) = P(k | X,t)
+
+p_observed = B(argmax_k P_t(k))
+
+Where:
+
+X = acoustic features
+k = phoneme or blank
+t = time frame
+B = CTC collapse operation
+
+Preserve competing phoneme candidates and their probabilities.
+
+Do not interpret CTC blank tokens as actual speech pauses.
+
+============================================================
+4. WORD RECONSTRUCTION WITHOUT LLM
+============================================================
+
+Use a pronunciation dictionary such as CMUdict for the initial
+English implementation.
+
+Convert observed phonemes into candidate words using acoustic
+evidence and phoneme edit distance.
+
+w_acoustic = argmin_w min_q d(p_observed,q)
+
+Where q belongs to the accepted pronunciations of word w.
+
+Support:
+
+- Multiple pronunciation variants
+- Unknown words
+- Homophones
+- Ambiguous word boundaries
+- Multiple candidate words
+- Confidence scores
+
+Never replace the original observed phoneme sequence with a
+dictionary-corrected sequence.
+
+============================================================
+5. CONTEXTUAL BRANCH
+============================================================
+
+Create an independent branch using the existing speech recognition
+engine where available.
+
+Determine the likely intended sentence using contextual information.
+
+If the user is reading a provided script, use that script as the
+reference.
+
+Convert expected words into phonemes using a pronunciation
+dictionary or grapheme-to-phoneme model.
+
+Contextual predictions must never overwrite acoustic observations.
+
+Unconfirmed intended words must remain hypotheses.
+
+============================================================
+6. MATHEMATICAL COMPARISON
+============================================================
+
+Implement phoneme-level Levenshtein alignment using dynamic
+programming.
+
+E(i,0) = i
+E(0,j) = j
+
+E(i,j) = min(
+    E(i-1,j) + 1,
+    E(i,j-1) + 1,
+    E(i-1,j-1) + indicator(a_i != b_j)
+)
+
+Backtrack through the alignment matrix.
+
+Detect:
+
+- Substitution
+- Deletion
+- Insertion
+- Matching phonemes
+- Uncertain segments
+
+Calculate phoneme agreement:
+
+Agreement = 100 * (1 - D / max(M,N,1))
+
+Where:
+
+D = minimum phoneme edit distance
+M = observed phoneme count
+N = expected phoneme count
+
+Calculate sentence agreement using phoneme-count-weighted
+word agreement.
+
+Calculate phoneme error rate:
+
+PER = (S + D + I) / N
+
+Where:
+
+S = substitutions
+D = deletions
+I = insertions
+N = reference phoneme count
+
+Handle empty references safely.
+
+Keep pronunciation agreement separate from listener-validated
+intelligibility.
+
+============================================================
+7. ARTICULATORY INTELLIGENCE
+============================================================
+
+Create a structured IPA-based phoneme knowledge database.
+
+Each phoneme should contain:
+
+- IPA symbol
+- Language
+- Place of articulation
+- Manner of articulation
+- Tongue position
+- Lip position
+- Voicing
+- Aspiration
+- Airflow characteristics
+- Relevant acoustic features
+- Commonly confused sounds
+- Pronunciation instructions
+- Practice words
+- Minimal pairs
+- Reference sources
+
+Support the following articulation categories:
+
+- Bilabial
+- Labiodental
+- Dental
+- Alveolar
+- Postalveolar
+- Retroflex
+- Palatal
+- Velar
+- Glottal
+
+Start with English. Design the architecture to support Nepali
+and Hindi later.
+
+Use language-specific pronunciation rules.
+
+Do not assume exact physical tongue position can be measured
+directly from microphone recordings.
+
+============================================================
+8. MISMATCH LOCALIZATION AND FEEDBACK
+============================================================
+
+Example:
+
+Expected word: SHIP
+Acoustic candidate: SIP
+
+Expected phonemes: /ʃ/ /ɪ/ /p/
+Observed phonemes: /s/ /ɪ/ /p/
+
+Detected mismatch: /ʃ/ → /s/
+Type: Substitution
+Agreement: 66.67%
+
+Generate feedback explaining:
+
+- Which sound may have been produced differently.
+- When it occurred.
+- How to produce the intended sound.
+- Where the tongue should be positioned.
+- How airflow should be released.
+- Which words to practice.
+- How to replay and retry the sound.
+
+Use evidence-based articulation instructions.
+
+Avoid definitive corrections when the acoustic evidence or
+intended word is uncertain.
+
+============================================================
+9. EXPECTED OUTPUT
+============================================================
+
+Return structured JSON following this example:
+
+{
+  "word": "ship",
+  "acoustic_candidate": "sip",
+  "expected_ipa": ["ʃ", "ɪ", "p"],
+  "observed_ipa": ["s", "ɪ", "p"],
+  "agreement_score": 66.67,
+  "acoustic_confidence": null,
+  "reference_confirmed": true,
+  "mismatches": [
+    {
+      "type": "substitution",
+      "expected": "ʃ",
+      "observed": "s",
+      "start_time": 0.52,
+      "end_time": 0.62,
+      "expected_place": "postalveolar",
+      "observed_place": "alveolar",
+      "practice_words": [
+        "ship",
+        "sheep",
+        "shoe"
+      ],
+      "minimal_pairs": [
+        ["sip", "ship"],
+        ["see", "she"]
+      ]
+    }
+  ]
+}
+
+All example values are illustrative.
+
+Actual outputs must come from genuine audio processing.
+
+============================================================
+10. FRONTEND INTEGRATION
+============================================================
+
+Integrate the feature into Keasy's existing interface.
+
+Include:
+
+- Audio waveform with timestamp markers
+- Sentence-level agreement
+- Word-level breakdown
+- Individual phoneme comparison
+- Highlighted mismatched sounds
+- Click-to-replay functionality
+- Articulation guidance
+- Practice and re-record functionality
+- Historical improvement tracking
+- Analysis confidence and coverage
+
+Follow the existing Keasy design system.
+
+============================================================
+11. IMPORTANT CONSTRAINTS
+============================================================
+
+- Never fabricate acoustic measurements.
+- Never use LLM-generated phonemes as observed evidence.
+- Never silently correct acoustic output.
+- Never classify every accent difference as an error.
+- Never automatically penalize stuttering or natural pauses.
+- Separate articulation, fluency, and pause metrics.
+- Support background noise and overlapping speech detection.
+- Abstain when insufficient evidence is available.
+- Do not hardcode unvalidated scientific thresholds.
+- Prefer local, open-source processing where practical.
+- Check model licenses before integrating dependencies.
+- Preserve user recording privacy.
+- Do not expose API keys.
+
+============================================================
+12. TESTING AND VALIDATION
+============================================================
+
+Create unit tests and integration tests covering:
+
+- Correct pronunciation
+- Phoneme substitution
+- Missing phonemes
+- Additional phonemes
+- Repeated sounds
+- Silent recordings
+- Background noise
+- Different accents
+- Stuttering
+- Unknown words
+- Homophones
+- Low-confidence predictions
+
+Verify the mathematical formulas independently.
+
+Measure:
+
+- Phoneme error rate
+- Mismatch precision and recall
+- Timestamp localization error
+- Confidence calibration
+- Analysis coverage
+- Processing time
+- Agreement with independent human listeners
+
+Use synthetic fixtures for mathematical tests and real,
+authorized recordings for acoustic validation.
+
+Clearly distinguish tested functionality from unvalidated
+functionality.
+
+============================================================
+13. EXECUTION INSTRUCTIONS
+============================================================
+
+1. Inspect the entire existing repository structure.
+2. Read the attached engineering specification.
+3. Identify reusable components.
+4. Create an implementation plan.
+5. Implement the acoustic-only phoneme decoder.
+6. Implement independent contextual prediction.
+7. Implement mathematical alignment and scoring.
+8. Build the articulation knowledge database.
+9. Integrate backend and frontend.
+10. Run tests and resolve failures.
+11. Verify the application using actual audio.
+12. Document architecture, dependencies and limitations.
+
+Proceed autonomously through implementation and testing.
+
+Do not stop after writing the implementation plan.
+Do not deliver a mock dashboard.
+Do not substitute simulated results for working inference.
+Do not unnecessarily rewrite existing functionality.
+
+If a dependency or model is unavailable, investigate viable
+alternatives and continue independent implementation.
+
+At completion, provide:
+
+- Implemented features
+- Files created and modified
+- Architecture diagram
+- Mathematical formulas implemented
+- Models and dependencies used
+- Installation and execution instructions
+- Test results
+- Actual example outputs
+- Known limitations
+- Remaining research requirements
+
+The ultimate objective is to build an engine that listens to
+the acoustic evidence before using linguistic context, identifies
+where pronunciation diverges from the intended sound, and
+helps the speaker practice that specific sound.
+
+Begin implementation now.

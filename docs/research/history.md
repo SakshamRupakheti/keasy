@@ -120,4 +120,6 @@ See the measured outcome and remaining limitations in [experiments](experiments.
 
 ## Clarity engine V1 on experiment/clarity-v1
 
+The [original engineering prompt](clarity-v1-prompt.txt) and [test figure and reference sentences](experiments.md#evidence-from-local-inference) are archived separately so readers can distinguish the implementation request from the audio-only model input. Original UTF-8 prompt SHA-256 using LF line endings is `8e9fc2820503080c77cc86613e5e1cb057af3ddc7bd26f937b9a1b5213987f9f`.
+
 Saksham asked for independent phone evidence, acoustic dictionary candidates, target comparison and optional practice tracking. He supplied the design and articulation PDFs. The implementation decision was to reuse the pinned E01 acoustic model in a one-shot local process with memory-mapped parameters, and the existing browser transcript as an editable hypothesis. This keeps context out of the acoustic decoder. This feature does not resolve or run the pending E01 human review or A/B/C comparison. See the [design](temporal-fusion.md#english-clarity-v1) and [measured results](experiments.md#clarity-v1-acceptance).
