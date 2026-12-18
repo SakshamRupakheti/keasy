@@ -33,7 +33,29 @@
         <section id="timed-transcript-area" hidden aria-labelledby="timed-transcript-title"><h4 id="timed-transcript-title">Your words, with pauses</h4><p id="timed-help" class="field-help">Select a word or pause to replay it.</p><div id="timed-transcript" class="timed-transcript"></div></section>
         <section id="feedback-area" class="feedback" hidden aria-labelledby="feedback-title"><p class="eyebrow">ONE THING TO TRY</p><h3 id="feedback-title">Your next practice</h3><p id="feedback" aria-live="polite"></p><span class="field-help">Llama-generated coaching.</span></section><p id="coaching-status" class="field-help"></p>
         <details class="transcript-details"><summary>Check or correct the transcript</summary><label class="field-label" for="transcript">Recognized words</label><textarea id="transcript" rows="5" maxlength="12000" placeholder="Your recognized words appear here after local analysis."></textarea><p class="field-help">Corrections update pace and candidate counts. They remove word timing links until you analyze the recording again.</p><p id="candidate-summary" class="field-help"></p></details>
-        <div class="export-row"><button id="download" class="text-button">Download session notes</button><span>Includes pause times and surrounding words.</span></div>
+        <section id="clarity" hidden aria-labelledby="sound-title">
+          <p class="eyebrow">ENGLISH · LOCAL EXPERIMENT</p>
+          <h3 id="sound-title">Compare the sounds</h3>
+          <p>Check the words you meant to say. Sound recognition runs separately on this computer. Start with one short phrase.</p>
+          <label class="field-label" for="target">Intended words</label>
+          <textarea id="target" maxlength="3000" rows="3"></textarea>
+          <p class="field-help" id="target-source"></p>
+          <label><input id="intent" type="checkbox"> These are the words I meant to say.</label>
+          <label><input id="interference" type="checkbox"> I hear noise, another voice or repeated attempts. Skip scoring.</label>
+          <div class="sound-actions">
+            <button class="primary" id="compare">Check sounds</button>
+            <button class="text-button" id="cancel-check" hidden>Cancel check</button>
+          </div>
+          <p role="status" id="sound-state"></p>
+          <div id="sound-result"></div>
+          <div id="sound-history" hidden>
+            <p class="field-help">Saved comparisons stay in this browser. Only date, score, coverage and a target fingerprint are kept.</p>
+            <button class="text-button" id="save-score">Save comparison</button>
+            <button class="text-button" id="erase-scores">Clear saved comparisons</button>
+            <p id="progress-note" role="status"></p>
+          </div>
+        </section>
+        <div class="export-row"><button id="download" class="text-button">Download session notes</button><span>Includes pause times, words and any sound analysis.</span></div>
       </section>
     </section>
   </div>

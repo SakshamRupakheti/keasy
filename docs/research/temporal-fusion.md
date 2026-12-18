@@ -189,3 +189,41 @@ ATAS can inform an independent pause audit, but implementing it now would consum
 After approval: evaluate the short existing fixture first, using manually checked word/gap boundary ranges frozen before comparison. Compare unchanged Whisper timing with independent alignment on the same recognized words; use a separately verified transcript only as a labeled diagnostic control. Reuse the 60 s copy stress case after the short case, without counting copies as independent speakers. Measure matched-occurrence onset/offset error, reference coverage, correct links, false links, unresolved links, wall time and process peak memory. Do not claim phoneme accuracy from this character checkpoint. Human-checked labels are still needed; source zeros alone are not phoneme labels.
 
 No package, model, production code, UI, fusion threshold or deployment changed. The approval candidate and resource uncertainty are recorded in literature; no CPU/GPU fit guarantee is implied by model file size.
+
+## English clarity V1
+
+This separate, opt-in experiment preserves the E01 and KTFE rules. It does not supply phoneme alignment to the pause matcher. The observed phones, reported differences and listening tests have different sources of evidence.
+
+```text
+original blob + decoded sample rate and count (browser)
+    ├─ original waveform and bounded replay
+    └─ untrimmed float32 mono, 16 kHz, origin 0
+        ├─ Silero → original-time speech islands → existing KTFE / pause report
+        ├─ local Whisper → transcript hypothesis ───────────┐
+        │  or passage / speaker-supplied target ───────────┤
+        └─ loopback POST → one CPU process                 │
+            ├─ Wav2Vec2 → greedy phones → CMUdict lattice  │
+            └─ signal features → quality review            │
+                            ↓                              ↓
+                   variant-aware edit alignment ← English pronunciations
+                            ↓
+                 evidence gates → replay / practice / optional history
+```
+
+**Boundaries.** Only the PCM and decoded timeline reach the phone recognizer. Neither text nor Silero cuts or prompts it. The model normalizes once per recording. Six-second cores have up to one second of left/right context. Each output has a 320-sample stride and a 400-sample convolutional receptive field. Keep core frames once, concatenate before decoding and project absolute indices back onto the original sample grid. The first and last fields of a collapsed run delimit emission evidence. They do not delimit the physical gesture. Transformer context extends beyond that field. Blank tokens are removed after collapsing consecutive equal IDs. They carry no pause label.
+
+**Signal evidence.** [features.py](../../clarity/features.py) uses 640-sample windows and 160-sample hops. Mean-centered RMS and sign flips, power-weighted spectral centroid and standard deviation, 40 natural-log triangular Mel bands and 13 orthonormal cosine coefficients are stored with frame centers. The 1024-point FFT uses a Hann taper. A cumulative mean normalized difference finds candidate periods in a restricted pitch search (~50–500 Hz). A Beta(2,18) threshold prior gives a descriptive voicing probability proxy. F0 takes the first majority-supported trough. LPC on differentiated, Hamming-windowed voiced frames returns up to three low-frequency pole-angle estimates. These can include spurious resonances. No articulator tracking is implied.
+
+The VAD island bounds the midpoint support window used for duration. Other duration fields are experimental proxies. Frication counts unvoiced frames above that window’s median centroid. Positive voice onset lag uses the strongest local RMS rise from an unvoiced frame to subsequent periodicity. Absence of evidence yields null. Neither constitutes validated release, friction or phoneme boundaries. The feature index links each event to the frame arrays in the session export.
+
+**Dictionary.** The US English adapter collapses lexical stress but distinguishes weak AH0/ER0/IY0. It also indexes alternate tokenizations for compound phone labels such as /ɔːɹ/. This expands only the dictionary. Raw IPA stays unchanged. No external text model participates in reconstruction. A backward dynamic program minimizes unmatched tokens, then word count, returning all tied paths as arcs with exclusive stop indices. Exact homophones remain tied. Unknown arcs are explicit. Separately, spans from reference alignment get all nearest names within one edit, otherwise unknown. Those span boundaries depend on the target. Never present those as independent segmentation. Acronyms, names and short vowel sequences can produce unlikely dictionary words. No semantic reranking occurs.
+
+**Comparison.** Greedy output is B(argmax Pₜ) over softmax probabilities. The additional width-four prefix beam sums blank and nonblank path masses in log space, pruning to five strongest classes plus blank and active endings per frame. Δ is top minus second log score, null when no runner-up exists. This diagnostic cannot replace greedy observations. Selected phone posteriors and competitors are run means. The model confidence field stays null pending calibration.
+
+For observed phones a and target b, E(i,0)=i and E(0,j)=j. Take the minimum of E(i-1,j)+1, E(i,j-1)+1 and E(i-1,j-1)+[aᵢ≠bⱼ]. Each reference word forks across lexicon variants and rejoins at the lowest cumulative cost for every possible endpoint. Backtracking assigns spans without using Whisper times. Equivalent paths can disagree on attribution. Within each span minimize normalized distance across variants. Preserve raw edits even on withheld spans. A deleted phone has neighboring evidence times only. Empty inputs and out-of-dictionary targets abstain from sentence comparison to avoid shifting all later words.
+
+For each word Nⱼ=max(observed count, expected count,1), Aⱼ=100(1−distance/Nⱼ). Sentence agreement is Σ NⱼAⱼ / Σ Nⱼ over supported words. Coverage uses supported weight / all aligned weight. Raw transcript-relative PER=(substitutions+deletions+insertions)/expected count includes extra and missing phones, even when withheld from feedback. Null means no usable denominator. This is a reference discrepancy measure. Listener intelligibility requires separate listeners.
+
+**Abstention.** Whole-take scoring requires confirmation and independent speech evidence. User-reported interference or background median RMS at least as high as speech suppresses it. Per-word exclusions include unsupported timing, a non-majority winning label compared with all alternatives, special symbols, full-scale samples, competing periodicities, boundary disagreement between best variants, insertions or deletions. Additional/missing material remains visible and does not automatically lower a practice score. Coverage can therefore be highly selective. The rule is a conservative decision policy, not a scientifically calibrated threshold. Speaker identity, overlap and stuttering cannot be reliably determined. Competing non-harmonic periods are only a review flag and can occur in one speaker. The user can explicitly request abstention. English cues describe a practice target, never observed anatomy. No clinical interpretation.
+
+**Local lifecycle.** JSON metadata, newline, then little-endian PCM travel only to the same-origin loopback server. It checks host, origin, MIME, input size and timing, runs at most one job, terminates on disconnect or six-minute timeout, returns no-store JSON and drops the process. No public API or deployment changes. The browser retains the take until cleared. Optional history stores up to 100 timestamped score/coverage pairs with a SHA-256 target fingerprint in localStorage. The fingerprint is guessable. Session notes include derived speech features and target text. Treat exports as sensitive.

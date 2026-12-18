@@ -6,6 +6,26 @@
 
 [Getting started](#run-locally) · [Architecture](#architecture) · [Verification](#verification-record) · [Research lab](docs/research/README.md)
 
+## Local English sound practice
+
+On the clarity experiment branch, choose English, record or open a short clip and find **Compare the sounds** in your results. For a fast start, select **Skip automatic transcription** to use just the passage or your own intended words. Otherwise Whisper supplies a hypothesis for unscripted takes. Check the target before confirming it. **Check sounds** also works without a reference for raw IPA and acoustic word candidates. Expand a word to compare sounds, replay an emission with context, or record it again. Only saved comparisons persist. Session notes contain the full analysis.
+
+The optional CPU process runs on localhost only. It requires the existing E01 environment and model under ignored `data/e01`. On this machine those are already present. To prepare a fresh Windows checkout use Python 3.14 and Node 24. The model download is about 1.26 GB. Skip the first five commands if the environment and model are already present.
+
+```powershell
+npm ci --ignore-scripts
+py -3.14 -m venv data/e01/python
+data/e01/python/Scripts/python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu
+data/e01/python/Scripts/python.exe -m pip install -r experiments/e01/requirements-cpu.txt
+data/e01/python/Scripts/python.exe experiments/e01/download_phoneme.py
+data/e01/python/Scripts/python.exe -m clarity.setup_dictionary
+npm run dev
+```
+
+Open http://127.0.0.1:4173 or the port logged at startup. CMUdict, Silero and the phone model work offline after setup. Normal local word recognition still needs the Whisper browser cache. The optional check sends PCM and the target only to the local process. The public app has no phone inference endpoint. Expect slow CPU runs. Try a single word first.
+
+[Architecture and formulas](docs/research/temporal-fusion.md#english-clarity-v1) · [Actual results, tests and limits](docs/research/experiments.md#clarity-v1-acceptance) · [Sources](docs/research/literature.md#clarity-v1-sources)
+
 ## Research lab
 
 Our current research question is whether a shared audio timeline, acoustic evidence and word alignment can reliably identify the linguistic context of pauses in disfluent speech.
@@ -87,7 +107,7 @@ See `PROJECT_RULES.md` and `LAUNCH_CHECKLIST.md`. A working preview is not a pub
 - A clearly labeled development-only browser harness (`node tests/browser-server.mjs`, port 4174) verifies start/finish → automatic results, playback seeking, transcript correction, consent opt-out, and provider-failure recovery with synthetic audio and mocked responses. It is not served by the application or deployed as a function.
 - Generated Web Audio streams also verify the live analyser: `?signal=loud&disconnected=1` shows active input; `?signal=quiet&disconnected=1` shows zero input; no `signal` parameter alternates sound and silence. No real microphone is opened by this harness.
 - Real WASM speech detection was checked on generated English speech and the public human-voice `jfk.flac` fixture from OpenAI Whisper. At 12% amplitude the human sample retained all three qualifying pauses, with boundary changes of at most 32 ms; deterministic noise and digital silence produced no speech segments. This is a robustness check, not a manually annotated accuracy benchmark. Live Hindi/Hinglish transcription and broader speaker accuracy remain unverified. Browser file upload was blocked by extension file-access permission, and the download verification tool timed out; those acceptance checks remain open.
-- Source is maintained in the private `SakshamRupakheti/keasy` GitHub repository. Vercel source deployment is manual; automatic Git deployments are not connected.
+- Source is maintained in the public `SakshamRupakheti/keasy` GitHub repository. This experimental branch has not been deployed.
 
 ## Reproduce speech-detector checks
 

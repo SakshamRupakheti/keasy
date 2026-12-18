@@ -7,9 +7,11 @@ import {boundaryDescription} from './letters.js';
 import {detectSpeech,applySpeechDetection} from './speech.js';
 import {createLocalTranscriber} from './transcription.js';
 import {transcriptionProgress} from './transcription-format.js';
+import {soundReview} from './clarity.js';
 const localTranscriber=createLocalTranscriber();
 const $=id=>document.getElementById(id);
 const state={blob:null,pcm:null,engine:null,url:null,analysis:null,report:null,words:[],recorder:null,stream:null,timer:null,busy:false,caps:{},feedback:null,passageIndex:0,take:null,wordStatus:'pending',stopMonitor:null};
+const sounds=soundReview(state,updateControls,record);
 const isLocal=()=>$('transcription-engine').value==='local';
 const exercise=()=>document.querySelector('input[name="exercise"]:checked').value;
 const clock=seconds=>`${Math.floor(seconds/60).toString().padStart(2,'0')}:${Math.floor(seconds%60).toString().padStart(2,'0')}`;
@@ -19,6 +21,8 @@ const languageText=(en,hi)=>$('language').value==='Hindi'?hi:en;
 const fmt=(value,unit='')=>value===null?'—':`${value}${unit}`;
 function updateControls(){
   const recording=state.recorder?.state==='recording',locked=state.busy||recording;
+  sounds.lock(locked);
+  $('sound-only-label').hidden=!sounds.available||!isLocal()||$('language').value!=='English';
   $('record').disabled=state.busy;$('upload').disabled=locked;$('clear').disabled=locked;$('save-audio').disabled=locked||!state.blob;
   for(const control of document.querySelectorAll('.setup input,.setup select,.setup textarea,#duration,#new-prompt'))control.disabled=locked;
   $('cloud-options').hidden=isLocal();
@@ -156,6 +160,7 @@ function renderResults(){
 }
 function invalidateFeedback(){state.feedback=null;$('feedback-area').hidden=true;}
 function clearTake(){
+  sounds.clear();
   stopLiveMeter();
   $('playback').pause();$('playback').removeAttribute('src');$('playback').load();if(state.url)URL.revokeObjectURL(state.url);
   localTranscriber.dispose();
@@ -186,12 +191,13 @@ async function loadAudio(blob,take){
   }catch(error){analysis.detection={...analysis.detection,fallbackReason:error.message};}
   clearTake();Object.assign(state,{blob,pcm,analysis,take,url:URL.createObjectURL(blob)});
   $('playback').src=state.url;$('audio-tools').hidden=false;$('wave-empty').hidden=true;$('timer').textContent=clock(decoded.duration);$('record-state').textContent='TAKE COMPLETE';
-  drawWave();renderResults();
+  drawWave();renderResults();sounds.prepare();
 }
 async function api(path,body){const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(100000)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Request failed.');return data;}
 const base64=blob=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(new Error('Could not read the recording.'));reader.readAsDataURL(blob);});
 function summary(){const r=state.report;return {mode:state.take.mode,feedback_language:state.take.language,user_goal:state.take.goal,metrics:{average_pause_s:r.average,max_pause_s:r.maximum,speech_rate_wpm:r.wpm,fillers:{status:r.fillers===null?'unknown':'unreviewed_candidates',count:r.fillers},repeats:{status:r.repeats===null?'unknown':'unreviewed_candidates',count:r.repeats}}};}
 async function automaticAnalysis(){
+  sounds.clear();
   if(!state.analysis?.usable&&!state.analysis?.hasSignal){state.wordStatus='no_audio';renderResults();notice('No clear audio activity was detected. Check your microphone and try another take.',true);return;}
   if(!isLocal()&&(!state.caps.transcription||!$('cloud-consent').checked)){
     $('analyze').hidden=!state.caps.transcription;$('analyze').textContent='Analyze this take';
@@ -212,13 +218,32 @@ async function automaticAnalysis(){
   }catch(error){state.wordStatus='failed';renderResults();$('analyze').hidden=false;$('analyze').textContent='Retry automatic analysis';$('transcription-status').textContent='Automatic analysis did not finish. Your recording and local pause estimates are still available.';notice(error.name==='TimeoutError'?'Analysis timed out. Retry with this take.':error.message,true);}
   finally{$('record-state').textContent='TAKE COMPLETE';}
 }
-async function processTake(blob,take){state.busy=true;updateControls();notice('Measuring the recording…');try{await loadAudio(blob,take);await automaticAnalysis();}catch(error){notice(error.message,true);}finally{state.busy=false;updateControls();if(state.report)$('results-title').focus({preventScroll:true});}}
-async function record(){
+async function processTake(blob,take){
+  state.busy=true;updateControls();notice('Measuring the recording…');
+  try{
+    await loadAudio(blob,take);
+    if(!$('sound-only-label').hidden&&$('sound-only').checked){
+      $('analyze').hidden=false;
+      notice('The recording is ready. Check your intended words under Compare the sounds.');
+      $('clarity').scrollIntoView({block:'start'});
+    }else{
+      await automaticAnalysis();
+      sounds.prepare();
+    }
+  }catch(error){notice(error.message,true);}
+  finally{
+    state.busy=false;updateControls();
+    if(state.report)$('results-title').focus({preventScroll:true});
+  }
+}
+async function record(retry){
   if(state.recorder?.state==='recording'){state.recorder.stop();return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notice('Recording needs a supported browser on HTTPS or localhost. You can use an audio file instead.',true);return;}
   try{
     state.busy=true;updateControls();state.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
-    const take=takeSettings();clearTake();
+    const take=takeSettings();
+    if(typeof retry==='string')take.retry=retry;
+    clearTake();
     const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
     const recorder=new MediaRecorder(state.stream,type?{mimeType:type}:undefined);state.recorder=recorder;
     const chunks=[],started=Date.now(),limit=Number($('duration').value);let bytes=0;
@@ -226,24 +251,24 @@ async function record(){
     recorder.addEventListener('stop',async()=>{clearInterval(state.timer);stopLiveMeter();state.stream?.getTracks().forEach(t=>t.stop());state.stream=null;state.recorder=null;$('record').querySelector('span').textContent='Start speaking';$('record-state').classList.remove('active');await processTake(new Blob(chunks,{type:recorder.mimeType}),take);});
     recorder.addEventListener('error',()=>{notice('Recording was interrupted. Please try again.',true);if(recorder.state==='recording')recorder.stop();});
     recorder.start(500);state.busy=false;$('record').querySelector('span').textContent='Finish speaking';$('record-state').textContent='SPEAK NOW';$('record-state').classList.add('active');startLiveMeter();updateControls();
-    notice(`Read or speak about the topic above. Your take ends after ${limit} seconds, or when you press Finish speaking.`);
+    notice(take.retry?'Say “'+take.retry+'” once, then finish.':`Read or speak about the topic above. Your take ends after ${limit} seconds, or when you press Finish speaking.`);
     state.timer=setInterval(()=>{const elapsed=(Date.now()-started)/1000;$('timer').textContent=clock(elapsed);if(elapsed>=limit&&recorder.state==='recording')recorder.stop();},200);
   }catch(error){stopLiveMeter();state.stream?.getTracks().forEach(t=>t.stop());state.stream=null;state.recorder=null;state.busy=false;updateControls();notice(error.name==='NotAllowedError'?'Microphone access was declined. Allow it in your browser or use a recording.':'The microphone could not be started. Check your input device or use a recording.',true);}
 }
 $('record').addEventListener('click',record);$('upload').addEventListener('click',()=>$('audio-file').click());
-$('audio-file').addEventListener('change',async event=>{const file=event.target.files[0];if(file)await processTake(file,takeSettings());event.target.value='';});
-$('analyze').addEventListener('click',async()=>{if(state.busy||!state.blob||(!isLocal()&&!state.caps.transcription))return;if(!isLocal())$('cloud-consent').checked=true;state.busy=true;updateControls();try{await automaticAnalysis();}finally{state.busy=false;updateControls();}});
+$('audio-file').addEventListener('change',async event=>{const file=event.target.files[0];if(file)await processTake(file,{...takeSettings(),upload:true});event.target.value='';});
+$('analyze').addEventListener('click',async()=>{if(state.busy||!state.blob||(!isLocal()&&!state.caps.transcription))return;if(!isLocal())$('cloud-consent').checked=true;state.busy=true;updateControls();try{await automaticAnalysis();sounds.prepare();}finally{state.busy=false;updateControls();}});
 $('save-audio').addEventListener('click',()=>{if(!state.blob||!state.url)return;const ext=state.blob.type.includes('wav')?'wav':state.blob.type.includes('ogg')?'ogg':state.blob.type.includes('mpeg')?'mp3':state.blob.type.includes('mp4')?'m4a':'webm';const a=document.createElement('a');a.href=state.url;a.download=`keasy-take-${new Date().toISOString().replace(/[:.]/g,'-')}.${ext}`;a.click();});
 $('clear').addEventListener('click',()=>{clearTake();notice('Take cleared from this tab. Cloud-provider records and downloaded files are not affected.');});
 $('cloud-consent').addEventListener('change',updateControls);
 $('transcription-engine').addEventListener('change',()=>{$('cloud-consent').checked=false;if(state.blob)$('analyze').hidden=false;updateControls();});
-$('transcript').addEventListener('input',()=>{state.words=[];state.wordStatus='edited';invalidateFeedback();renderResults();$('transcription-status').textContent='Edited transcript. Word timing links were removed; pace now uses detected audio activity.';$('coaching-status').textContent='';$('analyze').hidden=!isLocal()&&!state.caps.transcription;$('analyze').textContent='Analyze original recording again';});
+$('transcript').addEventListener('input',()=>{state.words=[];state.wordStatus='edited';sounds.prepare();invalidateFeedback();renderResults();$('transcription-status').textContent='Edited transcript. Word timing links were removed; pace now uses detected audio activity.';$('coaching-status').textContent='';$('analyze').hidden=!isLocal()&&!state.caps.transcription;$('analyze').textContent='Analyze original recording again';});
 $('pause-threshold').addEventListener('change',()=>{invalidateFeedback();renderResults();$('coaching-status').textContent='';});
 $('language').addEventListener('change',updateTopics);$('topic').addEventListener('change',updatePrompt);$('custom-topic').addEventListener('input',updatePrompt);
 document.querySelectorAll('input[name="exercise"]').forEach(input=>input.addEventListener('change',updatePrompt));
 $('new-prompt').addEventListener('click',()=>{state.passageIndex++;updatePrompt();});
 $('about-open').addEventListener('click',()=>$('about').showModal());$('about-close').addEventListener('click',()=>$('about').close());
-$('download').addEventListener('click',()=>{const data={product:'keasy',version:8,transcriptionEngine:state.engine,created_at:new Date().toISOString(),practice:state.take,...summary(),report:state.report,transcript:$('transcript').value,rawWordTimings:state.words,feedback:state.feedback,measurement_note:'Quiet gaps and word timestamps are estimates, not a clinical fluency assessment.'};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`keasy-session-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('download').addEventListener('click',()=>{const data={product:'keasy',version:9,clarity:sounds.result,transcriptionEngine:state.engine,created_at:new Date().toISOString(),practice:state.take,...summary(),report:state.report,transcript:$('transcript').value,rawWordTimings:state.words,feedback:state.feedback,measurement_note:'Quiet gaps and word timestamps are estimates, not a clinical fluency assessment.'};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`keasy-session-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 window.addEventListener('beforeunload',()=>{localTranscriber.dispose();stopLiveMeter();state.stream?.getTracks().forEach(t=>t.stop());if(state.url)URL.revokeObjectURL(state.url);});
 updateTopics();drawWave();updateControls();
 fetch('/api/status').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(caps=>{state.caps=caps;$('connection-status').textContent=caps.transcription?'Automatic word analysis is connected.':'Automatic word analysis is not connected yet.';updateControls();}).catch(()=>{$('connection-status').textContent='Cloud status is unavailable. Local recording still works.';updateControls();});

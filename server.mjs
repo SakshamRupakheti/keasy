@@ -6,9 +6,10 @@ import status from './api/status.js';
 import coach from './api/coach.js';
 import transcribe from './api/transcribe.js';
 import {send} from './lib/http.mjs';
+import {clarity} from './lib/clarity.mjs';
 const root = path.resolve(fileURLToPath(new URL('./public/',import.meta.url)));
 const config = JSON.parse(await readFile(new URL('./vercel.json',import.meta.url),'utf8'));
-const routes = {'/api/status':status,'/api/coach':coach,'/api/transcribe':transcribe};
+const routes = {'/api/status':status,'/api/coach':coach,'/api/transcribe':transcribe,'/local/clarity':clarity};
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.svg':'image/svg+xml','.txt':'text/plain'};
 const server = http.createServer(async(req,res)=>{
   for (const h of config.headers[0].headers) res.setHeader(h.key,h.value);

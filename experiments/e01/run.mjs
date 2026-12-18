@@ -13,7 +13,7 @@ const delta = (a, b) => Object.fromEntries(Object.keys(a).map(key => [key, b[key
 const rounded = n => Math.round(n * 1000) / 1000;
 
 // Mirrors public/speech-worker.js; same local model, recurrent state, context, frame and segmentation.
-async function silero(session, pcm) {
+export async function silero(session, pcm) {
   let state = new ort.Tensor('float32', new Float32Array(256), [2, 1, 128]);
   const sr = new ort.Tensor('int64', [16000n]), context = new Float32Array(64), probabilities = [];
   try {
@@ -82,4 +82,4 @@ async function main() {
   console.log('Saved local data/e01/results.json and raw-evidence.json; no audio exported.');
 }
 
-main().then(() => process.exit(0), error => { console.error(error); process.exit(1); });
+if(import.meta.main) main().then(() => process.exit(0), error => { console.error(error); process.exit(1); });

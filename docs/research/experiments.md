@@ -229,3 +229,53 @@ Replay commands use Node ESM imports of `reconcileWordChunks`, `inspectWordTimin
 **Resource check:** Python module discovery found no torch, torchaudio, transformers or numpy in the active Python 3.14 environment. The default Torch checkpoint directory is absent. The inspected Hugging Face cache contains faster-whisper Base/Small recognition assets, not the proposed CTC checkpoint. Browser Whisper/Silero assets remain available, but cannot substitute for CTC emissions. WhisperX's complete package also excludes Python 3.14.
 
 **Stop reason:** the requested independent alignment test needs a new model and major dependencies. The developer explicitly requires approval before either. No download, installation, new experiment implementation or controlled iteration was performed. Human-checked word boundaries are a second evaluation prerequisite; no accuracy or speed improvement is claimed. No paid calls, model training, audio upload, agents or deployment occurred. Documentation is the only changed artifact.
+
+## Clarity V1 acceptance
+
+Start point `a167645`. Question: can the approved phone model supply independent, inspectable differences and word suggestions within this laptop's memory budget? One diagnostic implementation and one bounded refinement. Local only, no training, paid requests or new acoustic model.
+
+### Evidence from local inference
+
+Run [the audio check](../../tests/clarity-audio.mjs) from the repo root. It decodes authorized files with FFmpeg, uses the existing one-thread WASM Silero model, then posts the original untrimmed 16 kHz representation to a temporary loopback server. The model runs on CPU with two Torch threads. The public human speech recording uses the known sentence as the experimenter's target. No human phonetic labels were provided. The generated recording uses a previously saved Whisper transcript as an unconfirmed hypothesis. Neither is independently annotated ground truth.
+
+| Input | Silero islands | Observed tokens | Matches / S / D / I | Raw PER | Scored weight | Agreement on covered phones | Inference / worker | Peak working set |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | --- | ---: |
+| OpenAI Whisper JFK, 11 s | 5 | 69 | 68 / 1 / 0 / 0 | 1.45% | 27/69 (39.13%) | 100% | 62.90 / 66.62 s | 1,385,422,848 B |
+| Generated English, 6.46 s | 2 | 44 | 42 / 2 / 0 / 0 | 4.55% | 0/44 | withheld | 33.57 / 36.28 s | 1,466,937,344 B |
+
+Times include model loading and vary with paging. Worker excludes browser work, Silero, serialization and network loopback. On the human fixture nine words were scored. The one differing word was excluded. The 100% is conditional and can be misleading in isolation. The dictionary target is not an expert transcription. Approximate top-two beam log margins were 0.0298 and 0.5552 respectively. No probability calibration is implied.
+
+Actual JSON excerpt for the start of “Americans” in the public sample, also linked to the raw phone and feature arrays:
+
+```json
+{"type":"substitution","expected":"ə","observed":"ɐ","phone_index":11,
+ "start_time":1.64,"end_time":1.665,"frame_index":163,
+ "posterior":0.7093162536621094,"expected_place":"vowel","observed_place":"vowel",
+ "practice_words":["about","sofa","away"],"minimal_pairs":[]}
+```
+
+Possible reduction or model variation, no correction warranted. The first word had observed /æ n d/ and the exact candidate “and”. The first pass withheld the whole take for potential clipping and competing periods. It counted four substitutions and two deletions (6/71). Some disagreements were tokenization, e.g. /ɔːɹ/ versus /ɔː/ + /ɹ/. The refinement indexed compound dictionary forms and confined frame warnings to affected windows. This was done after looking at the sample. It cannot establish improved accuracy. A separate Chromium pass via Web Audio, with external requests blocked, reported 52.17% coverage and 100% on that subset. The decode paths disagree, so retain the PCM and audit resampling and saturation before comparing environments. The final interface regression used the saved FFmpeg report with live browser controls and Silero. Both viewport sizes (390 and 1280 px) passed overflow, and tests exercised replay, saving, invalidation and clearing.
+
+### Reproduction and remaining validation
+
+After the [local setup](../../README.md#local-english-sound-practice), use these PowerShell commands. The audio scripts expect user-provided, authorized local fixtures and do not fetch them.
+
+```powershell
+npm test
+npm run build
+data/e01/python/Scripts/python.exe -B -m unittest clarity.test_engine
+# Set FFMPEG to an absolute executable if ffmpeg isn't on PATH.
+$env:FFMPEG='C:\Program Files\Amuse\ffmpeg.exe'
+node tests/clarity-audio.mjs
+node tests/clarity-audio.mjs --generated
+# Optional local Playwright and Chromium with npm run dev in another shell.
+# Set PLAYWRIGHT_PATH to the installed package directory and CHROME to its browser if needed.
+node tests/clarity-browser.mjs --replay
+# Omit --replay to re-run the local phone model.
+```
+
+Required paths are `data/benchmarks/jfk.flac`, `data/transcription-smoke/english.wav` and `data/local-asr/short-cached.json`. Local reports go to `data/clarity/jfk.json` and `generated.json`. No recordings or derived sessions are tracked. The current test suite has 79 Node and 11 Python tests. The latter include 961 small sequence pairs compared against a recursive distance oracle, blank separation, tied acoustic boundaries, substitution, omitted/extra/repeated sounds, supported pronunciation variants, silence, noise, homophones, unknown targets, abstention, synthetic evaluator math and a tiny exact beam case. Artificial repetitions and dictionary variants do not establish performance on stuttering or accents.
+
+Independent human measurements are **unavailable**. To evaluate a reviewed take run `python -m clarity.evaluate report.json gold.json`. The report may be a session export. Gold JSON needs matching `reference` text and `timeline`, plus `variants` (one accepted IPA array per word), `events` and `listener_words`. Each event uses zero-based `word`, `position` within the variant and `observed` IPA or null for deletion. Add optional `start_time`, `end_time` in seconds, `uncertain` or zero-based `insertion` ordinal before a target position. Include every target phone, marking uncertain ones explicitly. Each listener supplies a word array aligned by occurrence, null for misses. Annotate independently before matching indices. The tool measures exact mismatch identity precision and recall, boundary MAE on timed matched labels, uncalibrated posterior Brier score on paired observations and listener word identification. These are different denominators. Missing denominators return null.
+
+Before wider use, collect consented speaker-disjoint minimal pairs and conversational speech, include accent variation, restarts, background sounds and overlapping speakers. Measure rejection and coverage by group. Validate voicing, burst, frication, noise and overlap heuristics, model calibration, phoneme boundaries, repeated-word attribution, correction quality and agreement with independent listeners. Repeated benchmark tuning is not a substitute for a held-out test. No live microphone, long-clip performance or Hindi/Nepali clarity claim.
