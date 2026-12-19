@@ -1,0 +1,18 @@
+id,reference,url,scope
+H95,"Hillenbrand et al. (1995), Acoustic characteristics of American English vowels, JASA 97:3099–3111, Table V",https://doi.org/10.1121/1.411872,139 speakers; selected well-identified hVd tokens; group means.
+H95_DATA,"Hillenbrand dataset archive, mirrored by S. Barreda",https://github.com/santiagobarreda/hillenbrand_et_al_1995,"Token-level audio, time-varying formants, duration and listener identification. Check reuse and redistribution terms."
+D97,"Deterding (1997), The formants of monophthong vowels in standard Southern British English pronunciation, JIPA 27:47–55, Table 2",https://doi.org/10.1017/S0025100300005417,Ten BBC speakers; connected speech.
+D97_DATA,"Deterding, original measurement spreadsheet links",https://videoweb.nie.edu.sg/phonetic/data/jipa-vowels/index.htm,Individual speaker measurements; check audio and downstream rights separately.
+OHALA,"Ohala (1994), Hindi, JIPA",https://doi.org/10.1017/S0025100300004990,Hindi phoneme inventory and transcription.
+KHAT,"Khatiwada (2009), Nepali, JIPA 39:373–380",https://doi.org/10.1017/S0025100309990181,"Six oral vowel qualities, nasal vowels, vowel sequences; eastern Nepali sample."
+YADAV,"R. Yadav, Acoustic Space of Hindi Vowels, IJL vol. 3, p. 162",https://linguistics.uok.edu.in/Files/f6ec3740-422d-4ac1-9f52-ddfe2cffcb28/Journal/16d6b669-eaba-40fe-ac1c-7a6ebf7824e6.pdf,Small sample; some published differences disagree with their component measurements. Exploratory only.
+ROACH,"Roach (2004), British English: Received Pronunciation, JIPA",https://doi.org/10.1017/S0025100304001768,Historical UK reference inventory; not all modern accents.
+CLOPPER,"Clopper, Pisoni & de Jong (2005), Acoustic characteristics of six regional varieties of American English, JASA",https://doi.org/10.1121/1.2000774,Regional vowel variation; accent-specific reference distributions.
+PRAAT,Praat manual: Sound: To Formant (burg),https://praat.org/manual/Sound__To_Formant__burg____.html,LPC estimation; speaker-sensitive ceiling and tracking checks.
+LOBANOV,"Lobanov (1971), Classification of Russian vowels spoken by different speakers, JASA",https://doi.org/10.1121/1.1912396,Z-score normalization across speakers; calibration needs adequate vowel coverage.
+MAEDA,"Maeda (1990), Compensatory articulation during speech: evidence from X-ray data and modeling",https://www.cs.cmu.edu/~ziada/selectedpapers/Maeda/Maeda_1989.pdf,Many articulations can produce similar acoustic outcomes.
+L2ARC,"L2-ARCTIC documentation, Texas A&M PSI Lab",https://psi.engr.tamu.edu/l2-arctic-corpus-docs/,24 speakers; 27.1 hours; six L1s including Hindi; manually labeled subset. Verify current terms.
+SO762,"Zhang et al. (2021), speechocean762",https://www.openslr.org/101,"5,000 utterances; 250 Mandarin L1 speakers; five expert annotators; CC BY 4.0."
+USC75,USC Speech Production and Articulation Knowledge MRI corpus,https://sail.usc.edu/span/75speakers/,"75 speakers, vocal-tract imaging and audio; research-use terms and modality limits."
+MEDIAPIPE,"Google AI Edge, Face Landmarker",https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker,"Face landmarks and pose transforms; not direct tongue, airflow or physical gap measurements."
+IPA,University of Glasgow / Edinburgh Seeing Speech,https://www.seeingspeech.ac.uk/ipa-charts/,"Articulation demonstrations; visual reference, not training labels."

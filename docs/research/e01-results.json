@@ -1,0 +1,1697 @@
+{
+  "experiment": "E01",
+  "iteration": 1,
+  "timestampUtc": "2026-12-11T16:21:11.102Z",
+  "node": "v24.15.0",
+  "baselineCommit": "7d6bd669f2521c63652bbb706e0186b495b224b8",
+  "checkoutCommit": "7d6bd669f2521c63652bbb706e0186b495b224b8",
+  "model": {
+    "path": "public/vendor/silero_vad_v6.onnx",
+    "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+    "bytes": 2327524,
+    "runtime": "onnxruntime-web 1.22.0, WASM, one thread",
+    "loadMs": 1017.963,
+    "memoryDeltaBytes": {
+      "rss": 79724544,
+      "heapUsed": 1055144,
+      "arrayBuffers": 10353734
+    }
+  },
+  "baselineSettings": {
+    "sampleRate": 16000,
+    "frameSamples": 512,
+    "contextSamples": 64,
+    "on": 0.5,
+    "off": 0.35,
+    "silenceConfirmationMs": 100,
+    "minimumSpeechMs": 96,
+    "paddingMs": 0,
+    "productionMinimumPauseMs": 300
+  },
+  "metricPolicy": "IoU >= 0.5 one-to-one greedy matching on synthetic absence only; speech is agreement-only. No manual speech gold available.",
+  "cases": [
+    {
+      "id": "digital-silence",
+      "kind": "synthetic",
+      "sampleRate": 16000,
+      "sampleCount": 51200,
+      "duration": 3.2,
+      "pcmSha256": "8eafc7bd411c1f02b9e972a83d2b0a4164eefc5ef51e6b63ad7acc78be4ad44f",
+      "source": {
+        "sourceOffsetSample": 0,
+        "sampleRate": 16000,
+        "sampleCount": 51200
+      },
+      "referenceIntervals": [],
+      "silero": {
+        "pauses50": [],
+        "pauses300": [],
+        "elapsedMs": 209.636,
+        "memoryDeltaBytes": {
+          "rss": 27152384,
+          "heapUsed": 682016,
+          "arrayBuffers": 111203
+        }
+      },
+      "experimental": {
+        "pauses50": [],
+        "pauses300": [],
+        "rawCandidateCount": 1,
+        "rawCandidates": [
+          {
+            "start": 0,
+            "end": 3.2
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 0,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 13.343,
+        "memoryDeltaBytes": {
+          "rss": 4202496,
+          "heapUsed": 487648,
+          "arrayBuffers": 503168
+        },
+        "numericBufferBytes": 614412,
+        "frameCount": 3151
+      },
+      "agreement50": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0,
+        "jaccard": null
+      },
+      "agreement300": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0,
+        "jaccard": null
+      },
+      "scores50": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        }
+      },
+      "scores300": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        }
+      }
+    },
+    {
+      "id": "short-gaps-tone",
+      "kind": "synthetic",
+      "sampleRate": 16000,
+      "sampleCount": 72000,
+      "duration": 4.5,
+      "pcmSha256": "6c6ac541e644613a69a882432dec892b81384b81d7d4975a09167eb7d7be22fa",
+      "source": {
+        "sourceOffsetSample": 0,
+        "sampleRate": 16000,
+        "sampleCount": 72000
+      },
+      "referenceIntervals": [
+        {
+          "start": 1.05,
+          "end": 1.1
+        },
+        {
+          "start": 1.7000000000000002,
+          "end": 1.7800000000000002
+        },
+        {
+          "start": 2.35,
+          "end": 2.45
+        },
+        {
+          "start": 3,
+          "end": 3.15
+        },
+        {
+          "start": 3.65,
+          "end": 3.9499999999999997
+        }
+      ],
+      "silero": {
+        "pauses50": [],
+        "pauses300": [],
+        "elapsedMs": 222.919,
+        "memoryDeltaBytes": {
+          "rss": 22196224,
+          "heapUsed": 2344112,
+          "arrayBuffers": 471100
+        }
+      },
+      "experimental": {
+        "pauses50": [
+          {
+            "start": 1.05,
+            "end": 1.1
+          },
+          {
+            "start": 1.7,
+            "end": 1.78
+          },
+          {
+            "start": 2.35,
+            "end": 2.45
+          },
+          {
+            "start": 3,
+            "end": 3.152
+          },
+          {
+            "start": 3.65,
+            "end": 3.952
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 3.65,
+            "end": 3.952
+          }
+        ],
+        "rawCandidateCount": 5,
+        "rawCandidates": [
+          {
+            "start": 1.05,
+            "end": 1.1
+          },
+          {
+            "start": 1.7,
+            "end": 1.78
+          },
+          {
+            "start": 2.35,
+            "end": 2.45
+          },
+          {
+            "start": 3,
+            "end": 3.152
+          },
+          {
+            "start": 3.65,
+            "end": 3.952
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 503,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 11.321,
+        "memoryDeltaBytes": {
+          "rss": -3571712,
+          "heapUsed": -1918464,
+          "arrayBuffers": 188108
+        },
+        "numericBufferBytes": 864012,
+        "frameCount": 4451
+      },
+      "agreement50": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0.6839999999999997,
+        "jaccard": 0
+      },
+      "agreement300": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0.30200000000000005,
+        "jaccard": 0
+      },
+      "scores50": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "onsetMaeMs": 4.440892098500626e-14,
+          "offsetMaeMs": 0.8000000000001339,
+          "durationMaeMs": 0.8000000000000895,
+          "matches": [
+            {
+              "i": 0,
+              "j": 0,
+              "iou": 1,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": 0,
+              "durationErrorMs": 0
+            },
+            {
+              "i": 2,
+              "j": 2,
+              "iou": 1,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": 0,
+              "durationErrorMs": 0
+            },
+            {
+              "i": 1,
+              "j": 1,
+              "iou": 0.9999999999999944,
+              "onsetErrorMs": -2.220446049250313e-13,
+              "offsetErrorMs": -2.220446049250313e-13,
+              "durationErrorMs": 0
+            },
+            {
+              "i": 4,
+              "j": 4,
+              "iou": 0.9933774834437079,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": 2.000000000000224,
+              "durationErrorMs": 2.000000000000224
+            },
+            {
+              "i": 3,
+              "j": 3,
+              "iou": 0.9868421052631564,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": 2.000000000000224,
+              "durationErrorMs": 2.000000000000224
+            }
+          ]
+        }
+      },
+      "scores300": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "onsetMaeMs": 0,
+          "offsetMaeMs": 2.000000000000224,
+          "durationMaeMs": 2.000000000000224,
+          "matches": [
+            {
+              "i": 0,
+              "j": 0,
+              "iou": 0.9933774834437079,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": 2.000000000000224,
+              "durationErrorMs": 2.000000000000224
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "away-from-seam",
+      "kind": "synthetic",
+      "sampleRate": 16000,
+      "sampleCount": 97600,
+      "duration": 6.1,
+      "pcmSha256": "af48418616a5fcf07ec7ef60726eca8e83604ab04b342e320b92148b386c35e6",
+      "source": {
+        "sourceOffsetSample": 0,
+        "sampleRate": 16000,
+        "sampleCount": 97600
+      },
+      "referenceIntervals": [
+        {
+          "start": 2.45,
+          "end": 2.6500000000000004
+        }
+      ],
+      "silero": {
+        "pauses50": [],
+        "pauses300": [],
+        "elapsedMs": 229.429,
+        "memoryDeltaBytes": {
+          "rss": -13983744,
+          "heapUsed": -178160,
+          "arrayBuffers": -779424
+        }
+      },
+      "experimental": {
+        "pauses50": [
+          {
+            "start": 2.45,
+            "end": 2.65
+          }
+        ],
+        "pauses300": [],
+        "rawCandidateCount": 1,
+        "rawCandidates": [
+          {
+            "start": 2.45,
+            "end": 2.65
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 535,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 4.838,
+        "memoryDeltaBytes": {
+          "rss": 5718016,
+          "heapUsed": 1738840,
+          "arrayBuffers": 1171212
+        },
+        "numericBufferBytes": 1171212,
+        "frameCount": 6051
+      },
+      "agreement50": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0.19999999999999973,
+        "jaccard": 0
+      },
+      "agreement300": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0,
+        "jaccard": null
+      },
+      "scores50": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "onsetMaeMs": 0,
+          "offsetMaeMs": 4.440892098500626e-13,
+          "durationMaeMs": 4.440892098500626e-13,
+          "matches": [
+            {
+              "i": 0,
+              "j": 0,
+              "iou": 0.9999999999999978,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": -4.440892098500626e-13,
+              "durationErrorMs": -4.440892098500626e-13
+            }
+          ]
+        }
+      },
+      "scores300": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        }
+      }
+    },
+    {
+      "id": "three-second-seam",
+      "kind": "synthetic",
+      "sampleRate": 16000,
+      "sampleCount": 97600,
+      "duration": 6.1,
+      "pcmSha256": "3196203240f970bc80190324cae3a2ffd37308e696979db28abf59f36c19447e",
+      "source": {
+        "sourceOffsetSample": 0,
+        "sampleRate": 16000,
+        "sampleCount": 97600
+      },
+      "referenceIntervals": [
+        {
+          "start": 2.95,
+          "end": 3.1500000000000004
+        }
+      ],
+      "silero": {
+        "pauses50": [],
+        "pauses300": [],
+        "elapsedMs": 251.293,
+        "memoryDeltaBytes": {
+          "rss": 46084096,
+          "heapUsed": 136040,
+          "arrayBuffers": -951300
+        }
+      },
+      "experimental": {
+        "pauses50": [
+          {
+            "start": 2.95,
+            "end": 3.152
+          }
+        ],
+        "pauses300": [],
+        "rawCandidateCount": 1,
+        "rawCandidates": [
+          {
+            "start": 2.95,
+            "end": 3.152
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 144,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 15.509,
+        "memoryDeltaBytes": {
+          "rss": 2945024,
+          "heapUsed": 50416,
+          "arrayBuffers": 866712
+        },
+        "numericBufferBytes": 1171212,
+        "frameCount": 6051
+      },
+      "agreement50": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0.20199999999999996,
+        "jaccard": 0
+      },
+      "agreement300": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0,
+        "jaccard": null
+      },
+      "scores50": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "onsetMaeMs": 0,
+          "offsetMaeMs": 1.9999999999997797,
+          "durationMaeMs": 1.9999999999997797,
+          "matches": [
+            {
+              "i": 0,
+              "j": 0,
+              "iou": 0.9900990099009912,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": 1.9999999999997797,
+              "durationErrorMs": 1.9999999999997797
+            }
+          ]
+        }
+      },
+      "scores300": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        }
+      }
+    },
+    {
+      "id": "short-vocal-events",
+      "kind": "synthetic",
+      "sampleRate": 16000,
+      "sampleCount": 28800,
+      "duration": 1.8,
+      "pcmSha256": "cd4aa655afff9f43f185a018267afaacff8e939d6e156a294951f84b1f9c248b",
+      "source": {
+        "sourceOffsetSample": 0,
+        "sampleRate": 16000,
+        "sampleCount": 28800
+      },
+      "referenceIntervals": [
+        {
+          "start": 0.5,
+          "end": 0.7
+        },
+        {
+          "start": 0.78,
+          "end": 0.98
+        },
+        {
+          "start": 1.08,
+          "end": 1.28
+        }
+      ],
+      "silero": {
+        "pauses50": [],
+        "pauses300": [],
+        "elapsedMs": 68.552,
+        "memoryDeltaBytes": {
+          "rss": 5844992,
+          "heapUsed": 878584,
+          "arrayBuffers": 191212
+        }
+      },
+      "experimental": {
+        "pauses50": [],
+        "pauses300": [],
+        "rawCandidateCount": 3,
+        "rawCandidates": [
+          {
+            "start": 0.5,
+            "end": 0.7
+          },
+          {
+            "start": 0.778,
+            "end": 0.98
+          },
+          {
+            "start": 1.078,
+            "end": 1.28
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 198,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 1.281,
+        "memoryDeltaBytes": {
+          "rss": 229376,
+          "heapUsed": 408176,
+          "arrayBuffers": 345612
+        },
+        "numericBufferBytes": 345612,
+        "frameCount": 1751
+      },
+      "agreement50": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0,
+        "jaccard": null
+      },
+      "agreement300": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0,
+        "jaccard": null
+      },
+      "scores50": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        }
+      },
+      "scores300": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        }
+      }
+    },
+    {
+      "id": "unvoiced-noise-proxy",
+      "kind": "synthetic",
+      "sampleRate": 16000,
+      "sampleCount": 40000,
+      "duration": 2.5,
+      "pcmSha256": "d738d3bb2f711a44dbb276964a05aa2ef4f5feef4601fafef86c8728f797ced2",
+      "source": {
+        "sourceOffsetSample": 0,
+        "sampleRate": 16000,
+        "sampleCount": 40000
+      },
+      "referenceIntervals": [
+        {
+          "start": 0.7,
+          "end": 0.9
+        },
+        {
+          "start": 1.5,
+          "end": 1.8
+        }
+      ],
+      "silero": {
+        "pauses50": [],
+        "pauses300": [],
+        "elapsedMs": 87.617,
+        "memoryDeltaBytes": {
+          "rss": 2281472,
+          "heapUsed": 681808,
+          "arrayBuffers": 264516
+        }
+      },
+      "experimental": {
+        "pauses50": [
+          {
+            "start": 0.7,
+            "end": 0.9
+          },
+          {
+            "start": 1.5,
+            "end": 1.8
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 1.5,
+            "end": 1.8
+          }
+        ],
+        "rawCandidateCount": 2,
+        "rawCandidates": [
+          {
+            "start": 0.7,
+            "end": 0.9
+          },
+          {
+            "start": 1.5,
+            "end": 1.8
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 165,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 6.808,
+        "memoryDeltaBytes": {
+          "rss": 1142784,
+          "heapUsed": -2367016,
+          "arrayBuffers": -1492540
+        },
+        "numericBufferBytes": 480012,
+        "frameCount": 2451
+      },
+      "agreement50": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0.5,
+        "jaccard": 0
+      },
+      "agreement300": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0.30000000000000004,
+        "jaccard": 0
+      },
+      "scores50": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "onsetMaeMs": 0,
+          "offsetMaeMs": 0,
+          "durationMaeMs": 0,
+          "matches": [
+            {
+              "i": 0,
+              "j": 0,
+              "iou": 1,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": 0,
+              "durationErrorMs": 0
+            },
+            {
+              "i": 1,
+              "j": 1,
+              "iou": 1,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": 0,
+              "durationErrorMs": 0
+            }
+          ]
+        }
+      },
+      "scores300": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "onsetMaeMs": 0,
+          "offsetMaeMs": 0,
+          "durationMaeMs": 0,
+          "matches": [
+            {
+              "i": 0,
+              "j": 0,
+              "iou": 1,
+              "onsetErrorMs": 0,
+              "offsetErrorMs": 0,
+              "durationErrorMs": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "nonzero-dc-plateau",
+      "kind": "synthetic",
+      "sampleRate": 16000,
+      "sampleCount": 32000,
+      "duration": 2,
+      "pcmSha256": "6bf25f50cc078127e31e7a570730b326aae30a906436073338ba7085eac777fa",
+      "source": {
+        "sourceOffsetSample": 0,
+        "sampleRate": 16000,
+        "sampleCount": 32000
+      },
+      "referenceIntervals": [],
+      "silero": {
+        "pauses50": [],
+        "pauses300": [],
+        "elapsedMs": 75.169,
+        "memoryDeltaBytes": {
+          "rss": 2035712,
+          "heapUsed": 989136,
+          "arrayBuffers": 211204
+        }
+      },
+      "experimental": {
+        "pauses50": [
+          {
+            "start": 0.7,
+            "end": 1.1
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 0.7,
+            "end": 1.1
+          }
+        ],
+        "rawCandidateCount": 1,
+        "rawCandidates": [
+          {
+            "start": 0.7,
+            "end": 1.1
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 80,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 1.212,
+        "memoryDeltaBytes": {
+          "rss": 0,
+          "heapUsed": 420400,
+          "arrayBuffers": 384012
+        },
+        "numericBufferBytes": 384012,
+        "frameCount": 1951
+      },
+      "agreement50": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0.40000000000000013,
+        "jaccard": 0
+      },
+      "agreement300": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0.40000000000000013,
+        "jaccard": 0
+      },
+      "scores50": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0,
+          "recall": null,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        }
+      },
+      "scores300": {
+        "silero": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        },
+        "experimental": {
+          "referenceKind": "constructed internal signal absence, not speech gold",
+          "minimumIou": 0.5,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0,
+          "recall": null,
+          "f1": 0,
+          "onsetMaeMs": null,
+          "offsetMaeMs": null,
+          "durationMaeMs": null,
+          "matches": []
+        }
+      }
+    },
+    {
+      "id": "authorized-sapi-speech",
+      "kind": "speech-unannotated",
+      "sampleRate": 16000,
+      "sampleCount": 103416,
+      "duration": 6.4635,
+      "pcmSha256": "2b055b8f0a40a15893b1b97933683f613c7376becca15ec74a1c939dfeb98491",
+      "source": {
+        "path": "data/transcription-smoke/english.wav",
+        "sha256": "29d9e549074f0b4f804889dd9778d7d768265078716abdace13c12a8cffc9b13",
+        "sampleRate": 22050,
+        "sampleCount": 142520,
+        "sourceOffsetSample": 0,
+        "inputSampleRate": 16000,
+        "inputSampleCount": 103416,
+        "mapping": "round(inputSample * sourceSampleRate / 16000), clamped to sourceSampleCount; no trimmed or removed samples"
+      },
+      "referenceIntervals": null,
+      "silero": {
+        "pauses50": [
+          {
+            "start": 1.952,
+            "end": 3.936
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 1.952,
+            "end": 3.936
+          }
+        ],
+        "elapsedMs": 259.504,
+        "memoryDeltaBytes": {
+          "rss": -65368064,
+          "heapUsed": 2692440,
+          "arrayBuffers": 674352
+        }
+      },
+      "experimental": {
+        "pauses50": [
+          {
+            "start": 1.909,
+            "end": 3.894
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 1.909,
+            "end": 3.894
+          }
+        ],
+        "rawCandidateCount": 3,
+        "rawCandidates": [
+          {
+            "start": 0,
+            "end": 0.085
+          },
+          {
+            "start": 1.909,
+            "end": 3.894
+          },
+          {
+            "start": 5.74,
+            "end": 6.4635
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 1886,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 8.908,
+        "memoryDeltaBytes": {
+          "rss": -13000704,
+          "heapUsed": 2367576,
+          "arrayBuffers": 1241004
+        },
+        "numericBufferBytes": 1241004,
+        "frameCount": 6415
+      },
+      "agreement50": {
+        "intersectionSeconds": 1.9420000000000002,
+        "unionSeconds": 2.027,
+        "jaccard": 0.9580661075481006
+      },
+      "agreement300": {
+        "intersectionSeconds": 1.9420000000000002,
+        "unionSeconds": 2.027,
+        "jaccard": 0.9580661075481006
+      },
+      "scores50": null,
+      "scores300": null
+    },
+    {
+      "id": "low-volume-speech",
+      "kind": "speech-unannotated",
+      "sampleRate": 16000,
+      "sampleCount": 103416,
+      "duration": 6.4635,
+      "pcmSha256": "b1bbc68cf26e95809b30818c78db5009a3c4c8abcd7b7f228707e43088e31cec",
+      "source": {
+        "path": "data/transcription-smoke/english.wav",
+        "sha256": "29d9e549074f0b4f804889dd9778d7d768265078716abdace13c12a8cffc9b13",
+        "sampleRate": 22050,
+        "sampleCount": 142520,
+        "sourceOffsetSample": 0,
+        "inputSampleRate": 16000,
+        "inputSampleCount": 103416,
+        "mapping": "round(inputSample * sourceSampleRate / 16000), clamped to sourceSampleCount; no trimmed or removed samples"
+      },
+      "referenceIntervals": null,
+      "silero": {
+        "pauses50": [
+          {
+            "start": 1.92,
+            "end": 4
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 1.92,
+            "end": 4
+          }
+        ],
+        "elapsedMs": 226.252,
+        "memoryDeltaBytes": {
+          "rss": -19628032,
+          "heapUsed": -2803400,
+          "arrayBuffers": -2320592
+        }
+      },
+      "experimental": {
+        "pauses50": [
+          {
+            "start": 1.909,
+            "end": 3.894
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 1.909,
+            "end": 3.894
+          }
+        ],
+        "rawCandidateCount": 3,
+        "rawCandidates": [
+          {
+            "start": 0,
+            "end": 0.085
+          },
+          {
+            "start": 1.909,
+            "end": 3.894
+          },
+          {
+            "start": 5.74,
+            "end": 6.4635
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 1886,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 4.443,
+        "memoryDeltaBytes": {
+          "rss": 2596864,
+          "heapUsed": 1396000,
+          "arrayBuffers": 1241004
+        },
+        "numericBufferBytes": 1241004,
+        "frameCount": 6415
+      },
+      "agreement50": {
+        "intersectionSeconds": 1.9740000000000002,
+        "unionSeconds": 2.091,
+        "jaccard": 0.9440459110473458
+      },
+      "agreement300": {
+        "intersectionSeconds": 1.9740000000000002,
+        "unionSeconds": 2.091,
+        "jaccard": 0.9440459110473458
+      },
+      "scores50": null,
+      "scores300": null
+    },
+    {
+      "id": "speech-background-noise",
+      "kind": "speech-unannotated",
+      "sampleRate": 16000,
+      "sampleCount": 103416,
+      "duration": 6.4635,
+      "pcmSha256": "7a752bfc96693d18cc451fb81c743f074ffb6d71ab5ede4ab14ebc04d523853f",
+      "source": {
+        "path": "data/transcription-smoke/english.wav",
+        "sha256": "29d9e549074f0b4f804889dd9778d7d768265078716abdace13c12a8cffc9b13",
+        "sampleRate": 22050,
+        "sampleCount": 142520,
+        "sourceOffsetSample": 0,
+        "inputSampleRate": 16000,
+        "inputSampleCount": 103416,
+        "mapping": "round(inputSample * sourceSampleRate / 16000), clamped to sourceSampleCount; no trimmed or removed samples"
+      },
+      "referenceIntervals": null,
+      "silero": {
+        "pauses50": [
+          {
+            "start": 1.92,
+            "end": 3.936
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 1.92,
+            "end": 3.936
+          }
+        ],
+        "elapsedMs": 195.168,
+        "memoryDeltaBytes": {
+          "rss": 1957888,
+          "heapUsed": -3407480,
+          "arrayBuffers": -1769764
+        }
+      },
+      "experimental": {
+        "pauses50": [],
+        "pauses300": [],
+        "rawCandidateCount": 0,
+        "rawCandidates": [],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 4357,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 3.898,
+        "memoryDeltaBytes": {
+          "rss": 1089536,
+          "heapUsed": 1416432,
+          "arrayBuffers": 1241004
+        },
+        "numericBufferBytes": 1241004,
+        "frameCount": 6415
+      },
+      "agreement50": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 2.016,
+        "jaccard": 0
+      },
+      "agreement300": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 2.016,
+        "jaccard": 0
+      },
+      "scores50": null,
+      "scores300": null
+    },
+    {
+      "id": "background-noise-only",
+      "kind": "noise-unannotated",
+      "sampleRate": 16000,
+      "sampleCount": 51200,
+      "duration": 3.2,
+      "pcmSha256": "933e3f39be4e520ae13dd21fd100296e27438135b3385c942aa5e975955804b2",
+      "source": {
+        "sourceOffsetSample": 0,
+        "sampleRate": 16000,
+        "sampleCount": 51200
+      },
+      "referenceIntervals": null,
+      "silero": {
+        "pauses50": [],
+        "pauses300": [],
+        "elapsedMs": 87.726,
+        "memoryDeltaBytes": {
+          "rss": 442368,
+          "heapUsed": 1558264,
+          "arrayBuffers": 334488
+        }
+      },
+      "experimental": {
+        "pauses50": [],
+        "pauses300": [],
+        "rawCandidateCount": 0,
+        "rawCandidates": [],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 1465,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 1.946,
+        "memoryDeltaBytes": {
+          "rss": 610304,
+          "heapUsed": 748960,
+          "arrayBuffers": 614412
+        },
+        "numericBufferBytes": 614412,
+        "frameCount": 3151
+      },
+      "agreement50": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0,
+        "jaccard": null
+      },
+      "agreement300": {
+        "intersectionSeconds": 0,
+        "unionSeconds": 0,
+        "jaccard": null
+      },
+      "scores50": null,
+      "scores300": null
+    },
+    {
+      "id": "repeated-sapi-speech",
+      "kind": "speech-unannotated",
+      "sampleRate": 16000,
+      "sampleCount": 336000,
+      "duration": 21,
+      "pcmSha256": "5977eb1674db484f8172b5323ae85ae9418f1f9bf38a278f46f0a63a680d1da3",
+      "source": {
+        "path": "data/transcription-smoke/english.wav",
+        "sha256": "29d9e549074f0b4f804889dd9778d7d768265078716abdace13c12a8cffc9b13",
+        "sampleRate": 22050,
+        "sampleCount": 142520,
+        "sourceOffsetSample": 0,
+        "inputSampleRate": 16000,
+        "inputSampleCount": 336000,
+        "mapping": "three untrimmed source copies at 0, 7, 14 s; per-copy source sample = round((inputSample - copyOffset) * sourceRate / 16000); padding is synthetic",
+        "copyOffsetsSamples": [
+          0,
+          112000,
+          224000
+        ]
+      },
+      "referenceIntervals": null,
+      "silero": {
+        "pauses50": [
+          {
+            "start": 1.952,
+            "end": 3.936
+          },
+          {
+            "start": 5.76,
+            "end": 7.104
+          },
+          {
+            "start": 8.928,
+            "end": 10.944
+          },
+          {
+            "start": 12.768,
+            "end": 14.112
+          },
+          {
+            "start": 15.936,
+            "end": 17.952
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 1.952,
+            "end": 3.936
+          },
+          {
+            "start": 5.76,
+            "end": 7.104
+          },
+          {
+            "start": 8.928,
+            "end": 10.944
+          },
+          {
+            "start": 12.768,
+            "end": 14.112
+          },
+          {
+            "start": 15.936,
+            "end": 17.952
+          }
+        ],
+        "elapsedMs": 501.835,
+        "memoryDeltaBytes": {
+          "rss": -10510336,
+          "heapUsed": 3381424,
+          "arrayBuffers": -12436982
+        }
+      },
+      "experimental": {
+        "pauses50": [
+          {
+            "start": 1.909,
+            "end": 3.894
+          },
+          {
+            "start": 5.74,
+            "end": 7.085
+          },
+          {
+            "start": 8.909,
+            "end": 10.894
+          },
+          {
+            "start": 12.74,
+            "end": 14.085
+          },
+          {
+            "start": 15.909,
+            "end": 17.894
+          }
+        ],
+        "pauses300": [
+          {
+            "start": 1.909,
+            "end": 3.894
+          },
+          {
+            "start": 5.74,
+            "end": 7.085
+          },
+          {
+            "start": 8.909,
+            "end": 10.894
+          },
+          {
+            "start": 12.74,
+            "end": 14.085
+          },
+          {
+            "start": 15.909,
+            "end": 17.894
+          }
+        ],
+        "rawCandidateCount": 7,
+        "rawCandidates": [
+          {
+            "start": 0,
+            "end": 0.085
+          },
+          {
+            "start": 1.909,
+            "end": 3.894
+          },
+          {
+            "start": 5.74,
+            "end": 7.085
+          },
+          {
+            "start": 8.909,
+            "end": 10.894
+          },
+          {
+            "start": 12.74,
+            "end": 14.085
+          },
+          {
+            "start": 15.909,
+            "end": 17.894
+          },
+          {
+            "start": 19.74,
+            "end": 21
+          }
+        ],
+        "conflicts": {
+          "lowRmsNonzeroZcr": 5354,
+          "highRmsZeroZcr": 0
+        },
+        "settings": {
+          "windowMs": 50,
+          "stepMs": 1,
+          "segmentSeconds": 3,
+          "thresholdSubsegmentSeconds": 1,
+          "minimumPauseMs": 50,
+          "minimumVocalMs": 100,
+          "spectralGating": false,
+          "segmentBoundary": "continuous windows; threshold from window start"
+        },
+        "elapsedMs": 35.257,
+        "memoryDeltaBytes": {
+          "rss": 14692352,
+          "heapUsed": 9974208,
+          "arrayBuffers": 4032012
+        },
+        "numericBufferBytes": 4032012,
+        "frameCount": 20951
+      },
+      "agreement50": {
+        "intersectionSeconds": 8.508,
+        "unionSeconds": 8.840999999999998,
+        "jaccard": 0.962334577536478
+      },
+      "agreement300": {
+        "intersectionSeconds": 8.508,
+        "unionSeconds": 8.840999999999998,
+        "jaccard": 0.962334577536478
+      },
+      "scores50": null,
+      "scores300": null
+    }
+  ],
+  "memoryAfterReleaseBytes": {
+    "rss": 150200320,
+    "heapUsed": 32305600,
+    "arrayBuffers": 12369092
+  }
+}

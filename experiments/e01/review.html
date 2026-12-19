@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>keasy · E01 reference review</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#f5f3ec;color:#19382d;max-width:980px;margin:32px auto;padding:0 20px}h1{font:32px Georgia,serif}button,input,select,textarea{font:inherit;padding:8px;border:1px solid #708477;background:#fff;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #aa6423}label{display:inline-block;margin:8px 18px 8px 0}input[type=number]{width:130px}canvas{width:100%;height:190px;border:1px solid #899589;background:#fff}section{margin:24px 0;border-top:1px solid #b7bdb5;padding-top:12px}.row{display:flex;flex-wrap:wrap;gap:8px}small{display:block}textarea{display:block;width:95%;min-height:60px}#status{font-weight:600}audio{width:100%}</style>
+<h1>Review one acoustic pause</h1>
+<p>This 6.46-second recording is existing generated English speech. Listen to it, inspect both boundaries, and correct the markers if needed. We are reviewing one central gap, not validating all speech or stuttering.</p>
+<audio id="audio" src="/audio" controls></audio>
+<section><h2>1. Inspect the original samples</h2><p>Initial markers come from a digital-zero scan, not Silero or forced alignment. Zoom in to see the low-energy word ending and onset. Waveform height is scaled to the visible range.</p>
+<div class="row"><button id="whole">Whole recording</button><button id="zoomStart">Zoom pause start</button><button id="zoomEnd">Zoom pause end</button><button id="around">Play across pause</button><button id="before">Play left boundary</button><button id="after">Play right boundary</button><button id="stop">Stop</button></div>
+<p id="range"></p><canvas id="wave" width="1500" height="280" aria-label="Original PCM waveform with pause markers"></canvas>
+<label>Click waveform to set <select id="marker"><option value="start">Pause start</option><option value="end">Pause end</option></select></label>
+<div><label>Pause start (seconds)<input id="start" type="number" step="0.0001" value="1.908934"></label><label>Pause end (seconds)<input id="end" type="number" step="0.0001" value="3.894467"></label><label>Uncertainty ± (ms)<input id="uncertainty" type="number" min="0" max="1000" step="1" value="20"></label></div>
+<small id="sampleInfo"></small><p>These markers should bracket the quiet interval. Do not move them simply to match an expected word timestamp. If the sound boundary is ambiguous, increase uncertainty or choose “Uncertain.”</p></section>
+<section><h2>2. Check the neighboring words</h2><p>Enter what you hear immediately before and after this gap. Keep repetitions and partial words as heard; leave unknown words blank. The fields are deliberately not filled from ASR.</p>
+<label>Last word before gap<input id="left" autocomplete="off"></label><label>First word after gap<input id="right" autocomplete="off"></label>
+<label>Review result<select id="verdict"><option value="uncertain">Uncertain</option><option value="confirmed">Confirmed after listening</option><option value="reject">Reject this proposed gap</option></select></label>
+<label for="notes">Notes or boundary concerns</label><textarea id="notes"></textarea>
+<p><label><input id="reviewed" type="checkbox"> I listened to both sides and reviewed or adjusted the markers.</label></p><button id="save">Save my review locally</button><p id="status" role="status">Loading original PCM…</p></section>
+<p>Audio and review stay on this computer. The assistant will not submit this form for you. Results save to <code>data/e01/human-reference.json</code>.</p>
+<script>
+const $=id=>document.getElementById(id), token='__TOKEN__';
+let samples, rate, begin=0, finish=6.47, context, source;
+const marker=id=>Math.round(Number($(id).value)*rate);
+function draw(){if(!samples)return;const canvas=$('wave'), c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  const a=Math.max(0,Math.floor(begin*rate)),b=Math.min(samples.length,Math.ceil(finish*rate));let max=.00001;
+  for(let i=a;i<b;i++)max=Math.max(max,Math.abs(samples[i]));c.clearRect(0,0,w,h);c.strokeStyle='#d3d9d3';c.beginPath();c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();c.strokeStyle='#19382d';c.beginPath();
+  for(let x=0;x<w;x++){const i=a+Math.floor(x*(b-a)/w),j=Math.min(b,Math.max(i+1,a+Math.floor((x+1)*(b-a)/w)));let low=0,high=0;for(let k=i;k<j;k++){low=Math.min(low,samples[k]);high=Math.max(high,samples[k]);}c.moveTo(x,h/2-high/max*(h/2-8));c.lineTo(x,h/2-low/max*(h/2-8));}c.stroke();
+  for(const [id,color] of [['start','#aa6423'],['end','#3367a0']]){const x=(Number($(id).value)-begin)/(finish-begin)*w;c.strokeStyle=color;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.fillStyle=color;c.fillText(id,x+5,15);}
+  $('range').textContent=`Visible: ${begin.toFixed(4)}–${finish.toFixed(4)} s. One original sample = ${(1000/rate).toFixed(4)} ms; sample resolution is not annotation accuracy.`;
+  $('sampleInfo').textContent=`Original indices: [${marker('start')}, ${marker('end')}); duration ${((marker('end')-marker('start'))/rate).toFixed(6)} s at ${rate} Hz.`;}
+function stop(){if(source){try{source.stop();}catch{}source=null;}$('audio').pause();}
+async function play(a,b){stop();context ||= new AudioContext({sampleRate:rate});await context.resume();const buffer=context.createBuffer(1,samples.length,rate);buffer.copyToChannel(samples,0);source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);source.start(0,Math.max(0,a),Math.min(samples.length/rate,b)-Math.max(0,a));}
+$('whole').onclick=()=>{begin=0;finish=samples.length/rate;draw();};
+for(const [button,id] of [['zoomStart','start'],['zoomEnd','end']])$(button).onclick=()=>{begin=Math.max(0,Number($(id).value)-.15);finish=Math.min(samples.length/rate,Number($(id).value)+.15);draw();};
+$('around').onclick=()=>play(Number($('start').value)-.6,Number($('end').value)+.7);
+$('before').onclick=()=>play(Number($('start').value)-.5,Number($('start').value)+.15);
+$('after').onclick=()=>play(Number($('end').value)-.15,Number($('end').value)+.5);
+$('stop').onclick=stop;for(const id of ['start','end'])$(id).oninput=draw;
+$('wave').onclick=e=>{if(!samples)return;const r=e.currentTarget.getBoundingClientRect(),time=begin+(e.clientX-r.left)/r.width*(finish-begin);$($('marker').value).value=(Math.round(time*rate)/rate).toFixed(6);draw();};
+$('save').onclick=async()=>{try{if(!$('reviewed').checked)throw Error('Please listen and confirm review first.');const result=await fetch('/reference',{method:'POST',headers:{'Content-Type':'application/json','X-Review-Token':token},body:JSON.stringify({reviewed:true,startSample:marker('start'),endSample:marker('end'),uncertaintySamples:Math.round(Number($('uncertainty').value)*rate/1000),leftWord:$('left').value,rightWord:$('right').value,verdict:$('verdict').value,notes:$('notes').value})});if(!result.ok)throw Error(await result.text());$('status').textContent='Saved locally. Tell the assistant “review saved” so the acoustic validation can continue.';}catch(e){$('status').textContent=e.message;}};
+fetch('/samples').then(r=>r.json()).then(data=>{samples=Float32Array.from(data.samples);rate=data.sampleRate;finish=samples.length/rate;draw();$('status').textContent='Ready for your review. No annotation has been submitted.';}).catch(e=>$('status').textContent=e.message);
+</script></html>

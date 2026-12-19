@@ -1,5 +1,5 @@
 // Keep transcript order and individual failures; never invent word boundaries.
-export function inspectWordTimings(rawWords, duration) {
+export function inspectWordTimings(rawWords, duration, sampleRate=null) {
   if(!Array.isArray(rawWords)||!Number.isFinite(duration)||duration<=0)return {words:[],validCount:0,issues:{}};
   const words=rawWords.map(raw=>{
     const word=typeof raw?.word==='string'?raw.word.trim():'';
@@ -10,6 +10,7 @@ export function inspectWordTimings(rawWords, duration) {
     else if(end===start)timingIssue='zero_duration';
     else if(end<start)timingIssue='reversed_time';
     else if(start<0||start>=duration||end>duration+0.05)timingIssue='outside_audio';
+    else if(sampleRate&&Math.round(Math.min(duration,end)*sampleRate)<=Math.round(start*sampleRate))timingIssue='sub_sample_duration';
     return {word,start:timingIssue?null:start,end:timingIssue?null:Math.min(duration,end),timingIssue,clippedToAudio:!timingIssue&&end>duration,timingUnit:raw?.timingUnit||'word',sourcePieces:raw?.sourcePieces||1};
   });
   // Check candidates before marking conflicts so one bad pair does not suppress

@@ -15,6 +15,7 @@
     "prestart": "node scripts/assets.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "@ricky0123/vad-web": "0.0.31",
     "onnxruntime-web": "1.22.0"
   }

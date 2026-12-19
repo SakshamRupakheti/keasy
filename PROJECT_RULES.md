@@ -1,6 +1,6 @@
 # Project requirements
 
-The product name is **keasy**, always lowercase. Use the master prompt in `prompts/master.txt`. Support English, Hindi, Hinglish, and distinct public-speaking and stuttering-support modes. Model inference and training run in the cloud; do not download large weights onto the user's 4 GB GPU laptop. Prefer free resources, and never start paid compute without an approved budget.
+The product name is **keasy**, always lowercase. Use the master prompt in `prompts/master.txt`. Support English, Hindi, Hinglish, and distinct public-speaking and stuttering-support modes. The December 2 local-transcription directive supersedes the original cloud-only preference: allow one quantized multilingual Whisper Base download and at most one fallback model export for browser inference (Tiny if memory requires it). Keep the full recording on-device by default. No training or paid compute in this experiment. Prefer free resources, and never start paid compute without an approved budget.
 
 ## Design
 
