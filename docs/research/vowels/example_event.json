@@ -1,0 +1,55 @@
+{
+  "note": "Fictitious integration fixture; scores and timing are illustrative, not model outputs.",
+  "recording_id": "demo_001",
+  "language": "en-US",
+  "target_source": "script",
+  "word": "sheep",
+  "token": {
+    "start_ms": 420,
+    "end_ms": 580,
+    "expected_ipa": [
+      "i"
+    ],
+    "observed_ipa": "ɪ",
+    "observed_alternatives": [
+      {
+        "ipa": "ɪ",
+        "prob": 0.85
+      },
+      {
+        "ipa": "i",
+        "prob": 0.1
+      },
+      {
+        "ipa": "other",
+        "prob": 0.05
+      }
+    ],
+    "formants_hz": {
+      "t_fraction": [
+        0.2,
+        0.5,
+        0.8
+      ],
+      "f1": [
+        425,
+        430,
+        435
+      ],
+      "f2": [
+        2065,
+        2050,
+        2035
+      ],
+      "f3": [
+        null,
+        null,
+        null
+      ]
+    },
+    "quality": "example_only",
+    "decision": "hypothetical_vowel_mismatch",
+    "feedback": "Listen to ship and sheep. For sheep try a slightly higher, more forward tongue position; compare the recordings.",
+    "video": null
+  }
+}

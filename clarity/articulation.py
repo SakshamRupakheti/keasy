@@ -96,7 +96,7 @@ def annotate(report):
         for diff in word.get('mismatches',[]):
             p = diff['expected']
             diff.update(expected_place=PLACES.get(p),observed_place=PLACES.get(diff['observed']))
-            if p:
+            if p and 'vowel_event' not in diff:
                 targets.add(p)
                 cue = INVENTORIES['en-US'][p]
                 diff.update(practice_words=cue['practice_words'],minimal_pairs=cue['minimal_pairs'])

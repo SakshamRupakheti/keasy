@@ -19,12 +19,21 @@ data/e01/python/Scripts/python.exe -m pip install --index-url https://download.p
 data/e01/python/Scripts/python.exe -m pip install -r experiments/e01/requirements-cpu.txt
 data/e01/python/Scripts/python.exe experiments/e01/download_phoneme.py
 data/e01/python/Scripts/python.exe -m clarity.setup_dictionary
+data/e01/python/Scripts/python.exe -m pip install praat-parselmouth==0.4.7
 npm run dev
 ```
 
 Open http://127.0.0.1:4173 or the port logged at startup. CMUdict, Silero and the phone model work offline after setup. Normal local word recognition still needs the Whisper browser cache. The optional check sends PCM and the target only to the local process. The public app has no phone inference endpoint. Expect slow CPU runs. Try a single word first.
 
 [Architecture and formulas](docs/research/temporal-fusion.md#english-clarity-v1) · [Actual results, tests and limits](docs/research/experiments.md#clarity-v1-acceptance) · [Sources](docs/research/literature.md#clarity-v1-sources)
+
+### Vowel clarity V1
+
+In the local English sound check, expand **Vowel tracks**. Select a vowel to hear the original audio with context and inspect estimated duration, pitch and F1–F3 at three points. Leave the target blank to inspect sounds alone. With a target, the app also shows dictionary differences and selected US and British variants.
+
+**Live corrections are withheld.** Audio quality, raw phone support and dictionary agreement have different meanings. No live vowel classifier has been validated for the speaker. If the optional Praat binding is missing, vowel tracks are unavailable and the existing phone analysis still works. The local dependency uses GPLv3+ and is installed separately.
+
+[Vowel design](docs/research/temporal-fusion.md#vowel-clarity-v1) · [Benchmarks and reproduction](docs/research/experiments.md#vowel-clarity-v1) · [Research pack](docs/research/vowels/)
 
 ## Research lab
 

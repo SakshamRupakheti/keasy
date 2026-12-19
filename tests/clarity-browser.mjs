@@ -10,7 +10,7 @@ try{
   page.on('pageerror',err=>errors.push(err.message));
   await page.route('https://**/*',route=>route.abort());
   await page.goto('http://127.0.0.1:'+(Number(process.env.PORT)||4173)+'/');
-  const frozen=JSON.parse(await readFile('data/clarity/jfk.json'));
+  const frozen=JSON.parse(await readFile('data/clarity/jfk-vowel.json'));
   if(process.argv.includes('--replay')){
     await page.route('**/local/clarity',route=>route.fulfill({json:frozen}));
   }
@@ -22,8 +22,17 @@ try{
   await page.click('#compare');
   await page.waitForFunction(()=>!document.querySelector('#compare').disabled,null,{timeout:370000});
   console.log(await page.innerText('#sound-state'),await page.textContent('#sound-result h4'));
-  await page.locator('details.sound-word').first().locator('summary').click();
-  await page.locator('details.sound-word button.sound-token').first().click();
+  const vowels=page.locator('.vowel-review');
+  await vowels.locator('summary').first().click();
+  assert.match(await vowels.innerText(),/Corrections are off/);
+  const track=vowels.locator('details').filter({has:page.locator('button')}).first();
+  await track.locator('summary').click();
+  assert.match(await track.innerText(),/F1 \/ F2 \/ F3/);
+  await track.locator('button').click();
+  await page.waitForFunction(()=>!document.getElementById('playback').paused);
+  await vowels.locator('summary').first().click();
+  await page.locator('#sound-result > details.sound-word').first().locator('summary').click();
+  await page.locator('#sound-result > details.sound-word button.sound-token').first().click();
   await page.waitForFunction(()=>document.getElementById('playback').currentTime>0);
   await page.locator('#save-score').click();
   assert.match(await page.innerText('#progress-note'),/Saved/);

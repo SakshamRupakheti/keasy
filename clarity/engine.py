@@ -9,6 +9,8 @@ from .features import measure, local_evidence
 from .compare import compare
 from .lexicon import Dictionary, entries
 from .articulation import annotate
+from .vowel_acoustics import extract
+from .vowels import review
 
 
 def analyze(pcm, meta):
@@ -17,8 +19,10 @@ def analyze(pcm, meta):
     if not np.isfinite(pcm).all() or abs(pcm).max()>8:
         raise ValueError('Invalid PCM')
     if len(pcm)<640 or np.ptp(pcm)==0:
-        return dict(flags=['Silent or too short for analysis'], phones=[], words=[], coverage=0,
+        report = dict(flags=['Silent or too short for analysis'], phones=[], words=[], coverage=0,
                     agreement_score=None, timeline=timeline, acoustic_confidence=None)
+        review(report, {})
+        return report
     phones, beam = decode(pcm, timeline)
     inference = time.perf_counter()-start
     evidence = measure(pcm,speech)
@@ -28,7 +32,9 @@ def analyze(pcm, meta):
     flags = list(evidence['flags'])
     if meta['interference']:
         flags.append('Noise, overlapping speech or retries marked by speaker')
+    observations = extract(pcm, phones, timeline, flags)
     report = compare(phones,meta['reference'],lexicon,flags)
+    review(report, observations)
     annotate(report)
     memory = psutil.Process().memory_info()
     return dict(**report, phones=phones, acoustic_lattice=lattice, evidence=evidence, acoustic_beam=beam,

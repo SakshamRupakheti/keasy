@@ -300,3 +300,61 @@ Required paths are `data/benchmarks/jfk.flac`, `data/transcription-smoke/english
 Independent human measurements are **unavailable**. To evaluate a reviewed take run `python -m clarity.evaluate report.json gold.json`. The report may be a session export. Gold JSON needs matching `reference` text and `timeline`, plus `variants` (one accepted IPA array per word), `events` and `listener_words`. Each event uses zero-based `word`, `position` within the variant and `observed` IPA or null for deletion. Add optional `start_time`, `end_time` in seconds, `uncertain` or zero-based `insertion` ordinal before a target position. Include every target phone, marking uncertain ones explicitly. Each listener supplies a word array aligned by occurrence, null for misses. Annotate independently before matching indices. The tool measures exact mismatch identity precision and recall, boundary MAE on timed matched labels, uncalibrated posterior Brier score on paired observations and listener word identification. These are different denominators. Missing denominators return null.
 
 Before wider use, collect consented speaker-disjoint minimal pairs and conversational speech, include accent variation, restarts, background sounds and overlapping speakers. Measure rejection and coverage by group. Validate voicing, burst, frication, noise and overlap heuristics, model calibration, phoneme boundaries, repeated-word attribution, correction quality and agreement with independent listeners. Repeated benchmark tuning is not a substitute for a held-out test. No live microphone, long-clip performance or Hindi/Nepali clarity claim.
+
+## Vowel clarity V1
+
+### End-to-end local checks
+
+Local Silero → Wav2Vec2 CTC → Praat, followed by optional reference alignment. Timed means a supported voiced run. Every timed track in these runs returned all three pitch and formant samples. Clean means no local review flags. Neither count measures identification correctness.
+
+| Input | CTC vowels | Timed | Clean | Aligned targets | Reference PER | Worker s | Peak MB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| JFK speech | 28 | 27 | 13 | 28 | 1/69 (1.45%) | 32.41 | 1557 |
+| Windows TTS, unconfirmed transcript | 17 | 17 | 5 | 17 | 2/44 (4.55%) | 24.66 | 1685 |
+| 24 pairs, eSpeak en-us | 45 | 45 | 22 | 48 | 46/140 (32.86%) | 34.45 | 1608 |
+| 24 pairs, eSpeak en-gb | 48 | 48 | 24 | 48 | 43/140 (30.71%) | 30.72 | 1793 |
+| JFK + nominal 10 dB SNR noise | 23 | 23 | 0 | 28 | 44/68 (64.71%) | 27.32 | 1796 |
+| AMI meeting, 30 s | 79 | 42 | 4 | none | unavailable | 47.54 | 1634 |
+
+PER = (substitutions + deletions + insertions) / phones in the chosen dictionary paths. Paths can change between runs with different audio. These are comparisons with intended words or a frozen transcript. No independent live phone labels or boundary errors are available. Both synthetic voices read each isolated pair in order. Neither establishes human accent performance. The noisy input adds deterministic uniform noise (seed 123) to the original waveform. The meeting has no target, no diarization and no speaker normalization. Its observed counts alone tell us little about precision. Live assessment coverage was 0/169 aligned target nuclei across the first five runs. Correction precision and recall in the application remain unknown.
+
+### Independent H95 diagnostic
+
+The offline experiment uses 1,116 individual adult WAVs from 93 speakers. It supplies the published nucleus intervals from timedata.dat to the same Praat extractor. This bypasses CTC and automatic segmentation. Labels require more than 10 of the 20 identification votes in iddata.dat. The three distinct, issue-free calibration recordings /i æ u/ are reserved per speaker, leaving a nine-class task. No published group means enter the model.
+
+Speaker numbers modulo 5 select the test (0), temperature calibration (1) or fit (2–4) partition before quality exclusions. The usable fit set contained 174 recordings from 22 speakers and temperature calibration used 67 from eight others. Ridge λ = 0.1. T = 1.3335 from a 161-point logarithmic grid spanning 0.01 to 100. All 18 held-out speakers count toward 162 potential targets. Only eight had usable profiles. Of the 162 targets, 161 had majority labels. The test assumes known reference boundaries and excludes unusable tracks from identification accuracy.
+
+| Diagnostic | Result |
+|---|---:|
+| Assessed / all targets | 64/162 (39.51%) |
+| Correct / assessed with majority | 55/64 (85.94%) |
+| Multiclass Brier score, summed across classes then averaged | 0.2410 |
+| Top-label expected calibration error, 10 equal-width bins | 0.0861 |
+| Majority differed from stimulus | 1/161 |
+| Predicted class differed from stimulus, among labeled cases | 10 |
+| Disagreement precision | 1/10 |
+| Disagreement recall, abstentions counted as misses | 1/1 |
+
+**Nine of ten disagreement flags were false positives.** The single positive gives no useful assurance about recall. The detector here simply checks whether the most likely class differs from the stimulus. Listener disagreement is a proxy and cannot establish a pronunciation problem. In particular, /i/ was a calibration anchor, so this result does not establish ship/sheep performance. The held-out diagnostic must remain separate from live feedback. No parameters were exported and no neural weights changed.
+
+### Reproduce
+
+Follow the [local setup](../../README.md#vowel-clarity-v1) and the Clarity V1 fixture instructions above. The new ignored output files use the suffix `-vowel.json`. The browser test reads the refreshed JFK report. The meeting test retains only console aggregates. Use the existing eSpeak NG installation or set ESPEAK to its executable.
+
+```powershell
+npm test
+npm run build
+data/e01/python/Scripts/python.exe -B -m unittest clarity.test_engine clarity.test_vowels
+node tests/clarity-audio.mjs
+node tests/clarity-audio.mjs --generated
+node tests/clarity-audio.mjs en-us
+node tests/clarity-audio.mjs en-gb
+node tests/clarity-audio.mjs --noise
+node tests/clarity-audio.mjs --meeting
+data/e01/python/Scripts/python.exe -B -m clarity.benchmark_vowels
+node tests/clarity-browser.mjs --replay
+```
+
+Use the [pinned sources and attribution](literature.md#vowel-clarity-v1). Put h95-alldata.zip under data/benchmarks/ with SHA-256 `2560548591e3a726c88549b6dc9d226995616c26874d601c69fee8b9eee9d730`. For the meeting, save bytes 0 through 1920043 inclusive of EN2002a.Mix-Headset.wav as data/benchmarks/ami-prefix.wav (SHA-256 `4c494e969078bcfe68a26b95f3f9569a706d21aff7daa330d4e78358307fa56a`). Decode 15–45 seconds. The original host returned HTTP 503 and the dataset viewer exceeded its scan limit, so we used the licensed mirror. No fixture downloads occur during tests.
+
+A unit check caught an overbroad pin–pen allowance and restricted it to the mapped single-nucleus context. The first browser run timed out on a busy loopback port. A fresh temporary server passed the frozen-response replay at 390 and 1280 px including sound playback, saving, invalidation and clearing. This does not test microphone capture or human comprehension.

@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "experiment/e01-acoustic-pauses": false,
-      "experiment/clarity-v1": false
+      "experiment/clarity-v1": false,
+      "feature/vowel-clarity-v1": false
     }
   },
   "buildCommand": "npm run build",

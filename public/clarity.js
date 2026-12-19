@@ -74,7 +74,7 @@ export function soundReview(state,update,record){
 
   function play(phone,canvas){
     stopClip();
-    paint(canvas,state.analysis.peaks,report.phones,state.analysis.duration,phone);
+    paint(canvas,state.analysis.peaks,report.phones,state.analysis.duration,report.phones[phone.phone_index]||phone);
     const until=phone.end_time+.18;
     player.currentTime=Math.max(0,phone.start_time-.18);
     replayStop=()=>{if(player.currentTime>=until)player.pause();};
@@ -87,6 +87,42 @@ export function soundReview(state,update,record){
     button.setAttribute('aria-label',label+' · '+button.title);
     button.onclick=()=>play(p,canvas);
     return button;
+  }
+  function vowelReview(canvas){
+    const v=report.vowels;
+    if(!v)return;
+    const pane=element('details','','vowel-review');
+    const timed=v.observations.filter(o=>o.segment).length;
+    pane.append(element('summary','Vowel tracks · '+timed+' of '+v.observations.length+' timed'));
+    const note=v.status==='uncalibrated'?'Vowel scoring is uncalibrated. Corrections are off.':'Vowels assessed · '+v.assessed+' of '+v.aligned_targets;
+    pane.append(element('p',note+' Raw agreement below compares dictionary sounds. Accent differences can change that number.','field-help'));
+    const observed=new Map(v.observations.map(o=>[o.phone_index,o]));
+    const events=new Map(v.events.filter(e=>e.phone_index!=null).map(e=>[e.phone_index,e]));
+    const hz=values=>values?.map(n=>n==null?'?':Math.round(n)).join(' / ')||'Unavailable';
+    for(const o of v.observations){
+      const e=events.get(o.phone_index),s=o.segment;
+      const line=element('details','','sound-word');
+      const label=(e?e.word+' · ':'')+'/'+o.observed_ipa+'/';
+      line.append(element('summary',label+(s?' · '+s.start_time.toFixed(3)+'–'+s.end_time.toFixed(3)+' s':' · Untimed')));
+      if(e?.expected_ipa.length){
+        line.append(element('p','Reference variants · /'+e.expected_ipa.join('/, /')+'/'));
+      }
+      if(s){
+        const replay=element('button','Replay /'+o.observed_ipa+'/ with context','sound-token');
+        replay.onclick=()=>play({...s,phone_index:o.phone_index},canvas);
+        line.append(replay,element('p','Estimated duration '+Math.round(s.duration_ms)+' ms · Pitch at 20%, 50%, 80% · '+hz(s.f0_hz)+' Hz'));
+        s.formants_hz.forEach((row,i)=>line.append(element('p',Math.round(s.fractions[i]*100)+'% · F1 / F2 / F3 · '+hz(row)+' Hz','field-help')));
+        line.append(element('p','Change from 20% to 80% · '+hz(s.delta_hz)+' Hz','field-help'));
+      }
+      line.append(element('p',['Raw model support '+(100*o.model_support).toFixed(1)+'%',...o.issues].join(' · '),'field-help'));
+      if(e?.suggestion)line.append(element('p',e.suggestion+' Confidence '+(100*e.confidence).toFixed(1)+'%.'));
+      pane.append(line);
+    }
+    for(const e of v.events){
+      if(!observed.has(e.phone_index))pane.append(element('p',e.word+' · No vowel track for the reference sound.','field-help'));
+    }
+    for(const item of v.recurring)pane.append(element('p',item.lexical_set+' → /'+item.observed_ipa+'/ · '+item.count+' times'));
+    out.append(pane);
   }
   function render(){
     const {phones,words,coverage,agreement_score,evidence}=report;
@@ -105,6 +141,7 @@ export function soundReview(state,update,record){
       raw.append(soundButton(arc.first,text,canvas));
     }
     out.append(canvas,element('p','0 s   ·   Sound markers   ·   '+state.analysis.duration.toFixed(2)+' s','field-help'),raw);
+    vowelReview(canvas);
     out.append(element('h4',coverage+'% coverage   ·   '+score(agreement_score)+' agreement on scored sounds'));
     const mean=phones.reduce((s,p)=>s+p.posterior,0)/phones.length;
     out.append(element('p','Mean model support '+(100*mean).toFixed(1)+'%. Confidence is uncalibrated. Agreement compares supported sounds with your target. It does not measure intelligibility.','field-help'));
@@ -121,10 +158,16 @@ export function soundReview(state,update,record){
         for(const diff of word.alignment){
           const label=(diff.expected||'∅')+(diff.type==='match'?'':' → '+(diff.observed||'∅'));
           const control=diff.phone_index==null?element('span',label,'sound-token'):soundButton(diff.phone_index,label,canvas);
-          if(diff.type!=='match')control.classList.add('difference');
+          if(diff.type!=='match'&&diff.vowel_event==null)control.classList.add('difference');
           section.append(control);
         }
         for(const diff of word.mismatches){
+          if(diff.vowel_event!=null){
+            const e=report.vowels.events[diff.vowel_event];
+            section.append(element('p',e.variant_supported?'Recognized reference variant.':
+              'Vowel alignment · '+e.edit+' · '+(e.suggestion||e.reason||e.decision),'field-help'));
+            continue;
+          }
           const time=diff.start_time==null?'No timed sound':diff.start_time.toFixed(3)+'–'+diff.end_time.toFixed(3)+' s';
           section.append(element('p',time+' · Possible '+diff.type+' · /'+(diff.expected||'∅')+'/ → /'+(diff.observed||'∅')+'/'));
           if(diff.phone_index!=null){

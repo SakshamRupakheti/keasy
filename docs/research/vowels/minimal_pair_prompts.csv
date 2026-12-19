@@ -1,0 +1,25 @@
+word_a,word_b,ipa_a_us,ipa_b_us,contrast,dialect_condition,carrier
+ship,sheep,ɪ,i,KIT/FLEECE,both,Please say ___ again.
+sit,seat,ɪ,i,KIT/FLEECE,both,Please say ___ again.
+bed,bad,ɛ,æ,DRESS/TRAP,US,Please say ___ again.
+pen,pan,ɛ,æ,DRESS/TRAP,US; exclude pin-pen context when applicable,Please say ___ again.
+bet,bat,ɛ,æ,DRESS/TRAP,US,Please say ___ again.
+cap,cup,æ,ʌ,TRAP/STRUT,both,Please say ___ again.
+hat,hot,æ,ɑ,TRAP/LOT,US,Please say ___ again.
+cot,caught,ɑ,ɔ,LOT/THOUGHT,only unmerged dialects,Please say ___ again.
+full,fool,ʊ,u,FOOT/GOOSE,both,Please say ___ again.
+pull,pool,ʊ,u,FOOT/GOOSE,both,Please say ___ again.
+luck,look,ʌ,ʊ,STRUT/FOOT,dialects with split,Please say ___ again.
+cut,cot,ʌ,ɑ,STRUT/LOT,US,Please say ___ again.
+met,mate,ɛ,eɪ,DRESS/FACE,US,Please say ___ again.
+bet,bait,ɛ,eɪ,DRESS/FACE,US,Please say ___ again.
+late,light,eɪ,aɪ,FACE/PRICE,both,Please say ___ again.
+coat,kite,oʊ,aɪ,GOAT/PRICE,US,Please say ___ again.
+boat,bout,oʊ,aʊ,GOAT/MOUTH,US,Please say ___ again.
+buy,boy,aɪ,ɔɪ,PRICE/CHOICE,both,Please say ___ again.
+how,high,aʊ,aɪ,MOUTH/PRICE,both,Please say ___ again.
+bought,boat,ɔ,oʊ,THOUGHT/GOAT,US,Please say ___ again.
+bud,bird,ʌ,ɝ,STRUT/NURSE,US,Please say ___ again.
+bed,bird,ɛ,ɝ,DRESS/NURSE,US,Please say ___ again.
+bit,bet,ɪ,ɛ,KIT/DRESS,US,Please say ___ again.
+beat,bait,i,eɪ,FLEECE/FACE,US,Please say ___ again.

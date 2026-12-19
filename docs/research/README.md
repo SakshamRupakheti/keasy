@@ -1,5 +1,7 @@
 # Keasy Research Lab
 
+**Vowel clarity V1** · [Specification and data](vowels/) · [Acoustic design](temporal-fusion.md#vowel-clarity-v1) · [Held-out and live pipeline results](experiments.md#vowel-clarity-v1) · [Provenance](literature.md#vowel-clarity-v1)
+
 **Research direction:** disfluency-aware, real-time speaking practice.  
 **Current milestone:** associate acoustic pauses with the exact surrounding spoken words.  
 **Status:** E01's approved phoneme model/runtime are prepared; human acoustic review is pending and A/B/C has not run (2026-12-11). Extended E01 is not successful. Not a validated clinical tool.
